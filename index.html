@@ -964,11 +964,11 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 <div class="overlay" id="acessoLiberadoOverlay" onclick="if(event.target===this) fecharAcessoLiberado()">
   <div class="sheet">
     <div class="sheet-header">
-      <h2>Acesso liberado ✅</h2>
+      <h2 id="acessoLiberadoTitulo">Acesso liberado ✅</h2>
       <button onclick="fecharAcessoLiberado()"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="sheet-body" style="padding:20px 18px;">
-      <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Pagamento confirmado. Seu acesso está liberado por <b>30 dias</b>. Guarde estas chaves e passos:</p>
+      <p id="acessoLiberadoIntro" style="font-size:14px;line-height:1.6;margin:0 0 12px;">Pagamento confirmado. Seu acesso está liberado por <b>30 dias</b>. Guarde estas chaves e passos:</p>
       <div style="font-size:13.5px;line-height:1.8;">
         <div><b>1. Admin:</b> toque em <b>Admin</b> no topo e entre com a senha que o Bruno te passou. Troque a senha em Admin → Config.</div>
         <div><b>2. Pix:</b> em Admin → Config, cadastre sua chave Pix e o nome do recebedor.</div>
@@ -1782,8 +1782,17 @@ function renderAssinaturaAdmin(){
     'Pago até: <b>' + fmt(licenca.pagoAte) + '</b><br>' +
     'Status: <b>' + assinaturaStatus() + '</b>';
 }
-function abrirAcessoLiberado(){
+function abrirAcessoLiberado(modo){
   const ov = document.getElementById('acessoLiberadoOverlay');
+  const t = document.getElementById('acessoLiberadoTitulo');
+  const p = document.getElementById('acessoLiberadoIntro');
+  if (modo === 'trial') {
+    if (t) t.textContent = 'Bem-vindo! 👋';
+    if (p) p.innerHTML = 'Seu teste grátis de <b>2 meses</b> começou. Guarde estas chaves e passos:';
+  } else {
+    if (t) t.textContent = 'Acesso liberado ✅';
+    if (p) p.innerHTML = 'Pagamento confirmado. Seu acesso está liberado por <b>30 dias</b>. Guarde estas chaves e passos:';
+  }
   if (ov) ov.classList.add('show');
 }
 function fecharAcessoLiberado(){
@@ -2146,6 +2155,14 @@ function entrarAdmin(){
   adminLogado = true;
   document.getElementById('adminView').classList.add('show');
   verificarAssinatura();
+  // Guia do teste grátis: mostra uma vez só, no primeiro acesso do admin, para o cliente já saber como usar.
+  try {
+    const trialAtivo = licenca.inicio && (Date.now() < licenca.inicio + 60*86400000);
+    if (ASSINATURA_ATIVA && trialAtivo && !licenca.pagoAte && !localStorage.getItem('camisa11mario_guia_trial_visto')) {
+      localStorage.setItem('camisa11mario_guia_trial_visto', '1');
+      setTimeout(() => abrirAcessoLiberado('trial'), 400);
+    }
+  } catch(e){}
   document.body.style.overflow = 'hidden';
   iniciarEscutaAdmin();
   iniciarEscutaMesas();
