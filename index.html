@@ -1079,6 +1079,36 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 </div>
 
 
+<!-- EDITAR PEDIDO (SÓ ADMIN) -->
+<div class="overlay" id="editarPedidoOverlay" onclick="if(event.target===this) fecharEditarPedido()">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 id="editarPedidoTitulo">✏️ Editar pedido</h2>
+      <button onclick="fecharEditarPedido()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="sheet-body" style="padding:16px 18px;">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div style="flex:1;"><label style="font-size:12px;color:var(--ash);">Nome do cliente</label>
+        <input id="editarNome" type="text" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);"></div>
+        <div id="editarMesaWrap" style="width:90px;"><label style="font-size:12px;color:var(--ash);">Mesa</label>
+        <input id="editarMesa" type="number" min="1" max="50" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);"></div>
+      </div>
+      <div id="editarItensLista"></div>
+      <div style="display:flex;gap:8px;margin:10px 0;">
+        <select id="editarAddSelect" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--line);"></select>
+        <button class="btn-mini primary" onclick="adicionarItemEdicao()">+ Adicionar</button>
+      </div>
+      <div><label style="font-size:12px;color:var(--ash);">Observações</label>
+      <textarea id="editarObs" rows="2" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);"></textarea></div>
+      <div class="pedido-total" style="margin-top:12px;"><span>Total</span><span id="editarTotal">R$ 0,00</span></div>
+    </div>
+    <div class="sheet-footer" style="display:flex;gap:8px;">
+      <button class="btn-mini" onclick="fecharEditarPedido()" style="flex:1;">Cancelar</button>
+      <button class="btn-mini green" onclick="salvarEditarPedido()" style="flex:1;">💾 Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
 <!-- NOME DUPLICADO NA MESA -->
 <div class="overlay" id="nomeDuplicadoOverlay">
   <div class="sheet">
@@ -1904,6 +1934,87 @@ async function cancelarPedido(key){
   showToast('Pedido #' + (p.num || '') + ' cancelado');
 }
 
+// ---------- EDITAR PEDIDO (SÓ ADMIN) ----------
+let editarPedidoKey = null;
+let editarPedidoTipo = 'mesa';
+let editarItens = [];
+function abrirEditarPedido(key){
+  const p = pedidosAdmin.find(x => x._key === key);
+  if (!p || p.status === 'cancelado') return;
+  editarPedidoKey = key;
+  editarPedidoTipo = p.tipo || 'mesa';
+  editarItens = (p.itens || []).map(i => ({ nome: i.nome, preco: i.preco, qtd: i.qtd, cat: i.cat || '', baseId: i.baseId || null }));
+  document.getElementById('editarPedidoTitulo').textContent = '✏️ Editar pedido #' + (p.num || '');
+  document.getElementById('editarNome').value = p.nome || '';
+  const mesaWrap = document.getElementById('editarMesaWrap');
+  if (p.tipo === 'mesa') { mesaWrap.style.display = ''; document.getElementById('editarMesa').value = p.mesa || ''; }
+  else mesaWrap.style.display = 'none';
+  document.getElementById('editarObs').value = p.obs || '';
+  const sel = document.getElementById('editarAddSelect');
+  sel.innerHTML = CARDAPIO.filter(c => itemAtivo(c)).map(c => '<option value="' + c.id + '">' + escapeHtml(c.nome) + ' — ' + formatMoney(c.preco) + '</option>').join('');
+  renderEditarItens();
+  document.getElementById('editarPedidoOverlay').classList.add('show');
+}
+function fecharEditarPedido(){
+  document.getElementById('editarPedidoOverlay').classList.remove('show');
+  editarPedidoKey = null; editarItens = [];
+}
+function renderEditarItens(){
+  const wrap = document.getElementById('editarItensLista');
+  if (!editarItens.length) { wrap.innerHTML = '<div style="font-size:13px;color:var(--ash);padding:8px 0;">Sem itens — adicione um item abaixo.</div>'; }
+  else {
+    wrap.innerHTML = editarItens.map((it, idx) =>
+      '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);">' +
+      '<span style="flex:1;font-size:14px;">' + escapeHtml(it.nome) + ' <small style="color:var(--ash);">' + formatMoney(it.preco) + '</small></span>' +
+      '<button class="btn-mini" onclick="editarItemQtd(' + idx + ',-1)">−</button>' +
+      '<b style="min-width:22px;text-align:center;">' + it.qtd + '</b>' +
+      '<button class="btn-mini" onclick="editarItemQtd(' + idx + ',1)">+</button>' +
+      '<button class="btn-mini" onclick="editarItemRemover(' + idx + ')" style="color:#dc2626;">✕</button>' +
+      '</div>').join('');
+  }
+  const total = editarItens.reduce((s, it) => s + (Number(it.preco) || 0) * (Number(it.qtd) || 0), 0);
+  document.getElementById('editarTotal').textContent = formatMoney(total);
+}
+function editarItemQtd(idx, delta){
+  const it = editarItens[idx]; if (!it) return;
+  it.qtd = Math.max(1, (Number(it.qtd) || 1) + delta);
+  renderEditarItens();
+}
+function editarItemRemover(idx){
+  editarItens.splice(idx, 1);
+  renderEditarItens();
+}
+function adicionarItemEdicao(){
+  const sel = document.getElementById('editarAddSelect');
+  const c = CARDAPIO.find(x => x.id === Number(sel.value));
+  if (!c) return;
+  const nomeItem = nomeJantinhaPorTipo(c.nome, editarPedidoTipo, c.id);
+  const existente = editarItens.find(it => it.nome === nomeItem);
+  if (existente) existente.qtd += 1;
+  else editarItens.push({ nome: nomeItem, preco: c.preco, qtd: 1, cat: c.categoria, baseId: c.id });
+  renderEditarItens();
+}
+async function salvarEditarPedido(){
+  if (!editarPedidoKey) return;
+  const p = pedidosAdmin.find(x => x._key === editarPedidoKey);
+  if (!p) { fecharEditarPedido(); return; }
+  if (!editarItens.length) { showToast('O pedido precisa de ao menos 1 item'); return; }
+  const total = editarItens.reduce((s, it) => s + (Number(it.preco) || 0) * (Number(it.qtd) || 0), 0);
+  const totalItens = editarItens.reduce((s, it) => s + (Number(it.qtd) || 0), 0);
+  const nome = document.getElementById('editarNome').value.trim() || p.nome;
+  const obs = document.getElementById('editarObs').value.trim();
+  const update = { itens: editarItens, total: total, totalItens: totalItens, nome: nome, obs: obs };
+  if (p.tipo === 'mesa') {
+    const mesaNum = Number(document.getElementById('editarMesa').value);
+    if (mesaNum >= 1 && mesaNum <= (CONFIG.totalMesas || 50)) update.mesa = mesaNum;
+  }
+  Object.assign(p, update);
+  renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe();
+  try { if (fbRef) await fbRef.child(editarPedidoKey).update(update); } catch(e){}
+  fecharEditarPedido();
+  showToast('Pedido #' + (p.num || '') + ' atualizado ✅');
+}
+
 // ---------- RESUMO DA MESA (pessoas e gasto de cada um) ----------
 function resumoMesaAdmin(n){
   const hoje = hojeStr();
@@ -2128,6 +2239,7 @@ function renderAdmin(){
       '<button class="btn-mini" onclick="imprimirPedidoPorChave(\'' + p._key + '\')">🖨️ Imprimir</button>' +
       (dividirPedido(p).espetos.length ? '<button class="btn-mini" onclick="imprimirRotaPorChave(\'' + p._key + '\',\'churrasqueiro\')">🖨️ Grill</button>' : '') +
       (dividirPedido(p).marmitas.length ? '<button class="btn-mini" onclick="imprimirRotaPorChave(\'' + p._key + '\',\'cozinha\')">🖨️ Cozinha</button>' : '') +
+      ((p.status !== 'cancelado') ? '<button class="btn-mini primary" onclick="abrirEditarPedido(\'' + p._key + '\')">✏️ Editar</button>' : '') +
       ((p.status !== 'cancelado') ? '<button class="btn-mini" onclick="cancelarPedido(\'' + p._key + '\')">Cancelar</button>' : '') +
       '</div>' +
       '<div class="pedido-acoes"><span style="font-size:11.5px;color:var(--ash);align-self:center;">WhatsApp:</span>' +
@@ -3188,11 +3300,18 @@ function renderMesasAdmin(){
     const pessoasHtml = Object.keys(pessoas).length
       ? Object.keys(pessoas).map(nome => '<div class="mesa-pessoa"><span>👤 ' + escapeHtml(nome) + ' <small>(' + pessoas[nome].itens + ' itens)</small></span><b>' + formatMoney(pessoas[nome].total) + '</b></div>').join('')
       : '<div class="mesa-pessoa"><span>Sem pedidos ainda</span><b>—</b></div>';
+    const pedidosHtml = pedidosMesa.length
+      ? pedidosMesa.map(p => '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;">' +
+        '<span style="flex:1;">#' + (p.num || '') + ' · ' + escapeHtml(p.nome || '') + ' · ' + (p.itens || []).length + ' itens · <b>' + formatMoney(p.total || 0) + '</b> · ' + statusLabel(p.status) + '</span>' +
+        '<button class="btn-mini primary" onclick="abrirEditarPedido(\'' + p._key + '\')">✏️ Editar</button>' +
+        '<button class="btn-mini" onclick="cancelarPedido(\'' + p._key + '\')">Cancelar</button></div>').join('')
+      : '';
     return '<div class="mesa-card' + (contaPedida ? ' conta-pedida' : '') + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">🪑 Mesa ' + n + '</div>' +
       '<div class="pedido-hora">' + (contaPedida ? 'Conta pedida por ' + escapeHtml(mesa.contaPedidaPor || '') + (mesa.contaIndoPor ? ' · 🟢 Garçom ' + escapeHtml(mesa.contaIndoPor) + ' está indo' : '') : 'Mesa aberta') + '</div></div>' +
       '<span class="status-badge ' + (contaPedida ? 'status-pronto' : 'status-novo') + '">' + (contaPedida ? 'Conta pedida' : 'Aberta') + '</span></div>' +
       '<div style="margin-top:10px;">' + pessoasHtml + '</div>' +
+      (pedidosHtml ? '<div style="margin-top:8px;">' + pedidosHtml + '</div>' : '') +
       '<div class="pedido-total"><span>Total da mesa</span><span>' + formatMoney(totalMesa) + '</span></div>' +
       (mesa.senha ? '<div class="pedido-obs">🔒 Senha da mesa: <b>' + escapeHtml(mesa.senha) + '</b> (só você vê)</div>' : '<div class="pedido-obs">Sem senha nesta mesa</div>') +
       '<div class="pedido-acoes">' +
@@ -3545,14 +3664,19 @@ function dividirPedido(p){
   const espetos = [], marmitas = [], outros = [];
   (p.itens || []).forEach(i => {
     const cat = categoriaDoItemPedido(i);
+    // Drinks que precisam de preparo (caipirinha, caipiroska) vão para a cozinha.
+    const nomeLower = String(i.nome || '').toLowerCase();
+    const ehDrinkPreparo = cat === 'bebidas' && (nomeLower.includes('caipirinha') || nomeLower.includes('caipiroska'));
     if (cat === 'tradicionais' || cat === 'especiais') espetos.push(i);
-    else if (cat === 'jantinhas') {
+    else if (cat === 'jantinhas' || ehDrinkPreparo) {
       marmitas.push(i);
-      const mEspeto = String(i.nome || '').match(/\(espetinho:\s*(.*?)\)/);
-      if (mEspeto) {
-        const nomeEspeto = mEspeto[1].trim();
-        const espetoCard = CARDAPIO.find(c => c.nome === nomeEspeto);
-        espetos.push({ nome: nomeEspeto, qtd: i.qtd, preco: espetoCard ? espetoCard.preco : 0, baseId: espetoCard ? espetoCard.id : i.baseId, cat: 'tradicionais', deJantinha: true });
+      if (cat === 'jantinhas') {
+        const mEspeto = String(i.nome || '').match(/\(espetinho:\s*(.*?)\)/);
+        if (mEspeto) {
+          const nomeEspeto = mEspeto[1].trim();
+          const espetoCard = CARDAPIO.find(c => c.nome === nomeEspeto);
+          espetos.push({ nome: nomeEspeto, qtd: i.qtd, preco: espetoCard ? espetoCard.preco : 0, baseId: espetoCard ? espetoCard.id : i.baseId, cat: 'tradicionais', deJantinha: true });
+        }
       }
     }
     else outros.push(i);
