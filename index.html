@@ -1710,7 +1710,8 @@ function verificarAssinatura(){
   const ov = document.getElementById('assinaturaOverlay');
   // A cobrança só vai para quem está com o admin aberto. Cliente e equipe
   // nunca veem o aviso e nunca são bloqueados.
-  if (!adminLogado) { if (ov) ov.classList.remove('show'); return; }
+  // O Bruno libera direto pelo link ?liberar=1, sem precisar da senha do admin do cliente.
+  if (!adminLogado && !window._modoLiberacao) { if (ov) ov.classList.remove('show'); return; }
   if (!licenca.inicio) {
     try {
       const salvo = JSON.parse(localStorage.getItem('camisa11mario_licenca') || 'null');
@@ -2201,6 +2202,7 @@ function lerParametrosUrl(){
       atualizarDicaSenhaMesa();
     }
     if (params.get('admin') === '1') abrirSenhaAdmin();
+    if (params.get('liberar') === '1') window._modoLiberacao = true;
   } catch(e){}
 }
 
