@@ -739,6 +739,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
   </div>
   <div class="admin-body">
     <button id="alertaNovoPedido" class="alerta-novo-pedido pisca-verde" style="display:none;" onclick="verNovoPedido()">🔔 Novo pedido! Toque para ver</button>
+    <div id="alertaVirada" style="display:none;margin-bottom:12px;"></div>
     <div class="admin-stats">
       <div class="stat-box"><b id="statNovos">0</b><span>novos</span></div>
       <div class="stat-box"><b id="statHoje">0</b><span>pedidos hoje</span></div>
@@ -922,6 +923,27 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
     <div class="sheet-footer">
       <button class="btn-primary" id="confirmSimBtn" onclick="responderConfirmacao(true)">Sim, confirmar</button>
       <button class="btn-mini" onclick="responderConfirmacao(false)" style="width:100%;margin-top:8px;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- VIRADA DO DIA (pedidos abertos de outro dia — só o admin decide) -->
+<div class="overlay" id="viradaOverlay">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2>🌙 Virada do dia</h2>
+      <button onclick="fecharVirada()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="sheet-body">
+      <p id="viradaTexto" style="font-size:14px;line-height:1.6;margin:0 0 10px;"></p>
+      <div id="viradaLista"></div>
+      <p style="font-size:12.5px;color:var(--ash);line-height:1.5;margin:12px 0 0;">Nada foi encerrado sozinho à meia-noite. Se escolher "Continuar abertos", os pedidos passam a contar como de hoje e seguem normais até você fechar. Se escolher "Encerrar tudo", os pedidos vão para entregue e as mesas para o histórico.</p>
+    </div>
+    <div class="sheet-footer" style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn-primary" onclick="continuarVirada()">▶️ Continuar abertos</button>
+      <button class="btn-mini green" onclick="encerrarVirada()">✅ Encerrar tudo</button>
+      <button class="btn-mini" onclick="fecharVirada()" style="width:100%;">Decidir depois</button>
     </div>
   </div>
 </div>
@@ -1885,7 +1907,7 @@ function iniciarEscutaAdmin(){
   if (!initFirebase()) { showToast('Sem conexão com o painel de pedidos'); return; }
   if (fbRef._c11ouvindo) return;
   fbRef._c11ouvindo = true;
-  fbRef.orderByChild('ts').limitToLast(200).on('child_added', snap => {
+  fbRef.orderByChild('ts').limitToLast(500).on('child_added', snap => {
     const p = snap.val(); if (!p) return;
     p._key = snap.key;
     const i = pedidosAdmin.findIndex(x => x._key === p._key);
@@ -1933,7 +1955,7 @@ function iniciarEscutaAdmin(){
       }
     }
   });
-  fbRef.orderByChild('ts').limitToLast(200).once('value', () => { fbCargaInicial = true; });
+  fbRef.orderByChild('ts').limitToLast(500).once('value', () => { fbCargaInicial = true; });
 }
 
 function mudarStatusPedido(key, status){
@@ -2036,7 +2058,7 @@ async function salvarEditarPedido(){
 // ---------- RESUMO DA MESA (pessoas e gasto de cada um) ----------
 function resumoMesaAdmin(n){
   const hoje = hojeStr();
-  const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado');
+  const pedidosMesa = pedidosDaMesa(n, hoje);
   const pessoas = {};
   pedidosMesa.forEach(p => {
     const nome = ((p.nome || '').trim() || 'Sem nome');
@@ -2046,7 +2068,7 @@ function resumoMesaAdmin(n){
   });
   const total = Object.values(pessoas).reduce((s, x) => s + x.total, 0);
   const mesa = (typeof mesasState !== 'undefined' && mesasState[n]) ? mesasState[n] : {};
-  const aberta = !(mesa && mesa.data === hoje && mesa.fechada);
+  const aberta = !(mesa && mesa.fechada);
   return { pessoas, total, aberta, contaPedida: !!(mesa && mesa.contaPedida) };
 }
 function mesaInfoAdmin(p){
@@ -2082,10 +2104,10 @@ function mesasAbertasHoje(){
   const hoje = hojeStr();
   const numeros = {};
   if (typeof mesasState !== 'undefined') {
-    Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && m.data === hoje && !m.fechada) numeros[n] = true; });
+    Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && !m.fechada) numeros[n] = true; });
   }
-  pedidosAdmin.forEach(p => { if (p.data === hoje && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
-  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.data === hoje && m.fechada) delete numeros[n]; });
+  pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
+  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada) delete numeros[n]; });
   return Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
 }
 // ---------- RESUMO AO VIVO (mesas abertas + saída de produtos) ----------
@@ -2094,7 +2116,7 @@ function renderResumoAdmin(){
   if (!box) return;
   const hoje = hojeStr();
   const abertas = mesasAbertasHoje();
-  const deHoje = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado');
+  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado');
   const porItem = {};
   deHoje.forEach(p => {
     (p.itens || []).forEach(i => {
@@ -2138,7 +2160,7 @@ function renderFinanceiro(){
   const wrap = document.getElementById('adminFinanceiro');
   if (!wrap) return;
   const hoje = hojeStr();
-  const deHoje = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado');
+  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado');
   const vendas = deHoje.reduce((s, p) => s + (p.total || 0), 0);
   const nPed = deHoje.length;
   const ticket = nPed ? vendas / nPed : 0;
@@ -2183,6 +2205,7 @@ function renderFinanceiro(){
     '<div class="resumo-linha"><span>(−) Custo fixo do dia</span><span>− ' + formatMoney(fixosDia) + '</span></div>' +
     '<div class="resumo-linha"><span>(−) Custo dos produtos</span><span>− ' + formatMoney(custoProdutos) + '</span></div>' +
     '<div class="resumo-linha"><span><b>Lucro de hoje</b></span><b style="color:' + (lucro >= 0 ? '#16a34a' : '#dc2626') + ';">' + formatMoney(lucro) + '</b></div></div>' +
+    historicoVendasHtml() +
     '<p style="color:var(--ash);font-size:12px;line-height:1.5;">Aluguel, salários e despesas são editados na aba <b>Config</b> (seção Financeiro). O custo de cada produto é editado na aba <b>Cardápio</b>, no campo "Custo" de cada item.</p>';
 }
 // ---------- CONFIG FINANCEIRO (aluguel, salários, despesas) ----------
@@ -2218,8 +2241,9 @@ function removerFinDespesa(i){ if (Array.isArray(configLoja.finDespesas)) config
 function renderAdmin(){
   const lista = document.getElementById('adminLista');
   if (!lista) return;
+  verificarViradaAdmin();
   const hoje = new Date().toLocaleDateString('pt-BR');
-  const deHoje = pedidosAdmin.filter(p => p.data === hoje);
+  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje));
   const visiveis = deHoje.filter(p => filtroAdmin === 'todos' ? p.status !== 'entregue' : p.status === filtroAdmin);
   visiveis.sort((a, b) => {
     const pend = p => (p.status === 'novo' || p.status === 'preparo') ? 0 : 1;
@@ -2297,6 +2321,7 @@ function entrarAdmin(){
   iniciarEscutaAdmin();
   iniciarEscutaMesas();
   renderAdmin();
+  verificarViradaAdmin();
   reconectarImpressorasSalvas();
   const s = document.getElementById('senhaAdminAtual');
   if (s) s.innerHTML = '🔑 Senha atual do admin neste aparelho: <b>' + escapeHtml(senhaAdmin()) + '</b>';
@@ -2521,6 +2546,157 @@ function getMesasRef(){
 }
 function hojeStr(){ return new Date().toLocaleDateString('pt-BR'); }
 
+// ---------- VIRADA DO DIA (meia-noite) ----------
+// Causa do problema: todas as listas filtravam por p.data === hoje.
+// À 00:00 o "hoje" mudava e os pedidos ainda abertos sumiam da
+// tela, como se tivessem encerrado — sem ninguém confirmar nada —
+// e as vendas do dia anterior sumiam do Financeiro junto.
+// Regra nova: pedido aberto (novo/preparo/pronto) NÃO some na
+// virada. Ele continua visível no Admin, no Garçom, na Cozinha,
+// no Churrasqueiro e para o cliente até o admin decidir:
+// "Continuar abertos" ou "Encerrar tudo". Só o admin vê a
+// mensagem e só ele decide. As vendas de dias anteriores ficam
+// no Histórico de vendas da aba Financeiro.
+function pedidoAberto(p){ return !!p && p.status !== 'entregue' && p.status !== 'cancelado'; }
+function pedidoVisivelHoje(p, hoje){ return !!p && (p.data === hoje || pedidoAberto(p)); }
+function pedidosVirada(){
+  const hoje = hojeStr();
+  return pedidosAdmin.filter(p => pedidoAberto(p) && p.data && p.data !== hoje);
+}
+function mesasVirada(){
+  const hoje = hojeStr();
+  return Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && !m.fechada && m.data && m.data !== hoje; }).sort((a,b) => Number(a) - Number(b));
+}
+function pedidosDaMesa(n, hoje){
+  const mesa = mesasState[String(n)] || {};
+  return pedidosAdmin.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado' && (p.data === hoje || pedidoAberto(p) || (mesa.data && p.data === mesa.data)));
+}
+function totalVirada(){ return pedidosVirada().reduce((s,p) => s + (Number(p.total) || 0), 0); }
+function historicoVendasHtml(){
+  const porDia = {};
+  pedidosAdmin.forEach(p => {
+    if (!p || p.status === 'cancelado') return;
+    const d = p.data || 'sem data';
+    if (!porDia[d]) porDia[d] = { total: 0, n: 0 };
+    porDia[d].total += (Number(p.total) || 0);
+    porDia[d].n += 1;
+  });
+  const dias = Object.keys(porDia).sort((a,b) => {
+    const pa = String(a).split('/').reverse().join('-');
+    const pb = String(b).split('/').reverse().join('-');
+    return pb.localeCompare(pa);
+  });
+  if (!dias.length) return '';
+  const linhas = dias.map(d => {
+    const v = porDia[d];
+    const ticket = v.n ? v.total / v.n : 0;
+    return '<div class="resumo-linha"><span>' + escapeHtml(d) + ' · ' + v.n + ' pedido' + (v.n === 1 ? '' : 's') + ' · ticket ' + formatMoney(ticket) + '</span><b>' + formatMoney(v.total) + '</b></div>';
+  }).join('');
+  return '<div class="resumo-tipos"><div class="resumo-titulo">📅 Histórico de vendas por dia</div>' + linhas + '<div class="resumo-linha"><span style="font-size:12px;color:var(--ash);">As vendas de ontem continuam aqui depois da meia-noite. Só os pedidos ainda abertos seguem na lista de Pedidos até o admin encerrar — o histórico cobre os últimos pedidos carregados.</span></div></div>';
+}
+let _viradaMostrada = '';
+function resumoViradaTexto(){
+  const pend = pedidosVirada();
+  const mesas = mesasVirada();
+  if (!pend.length && !mesas.length) return '';
+  const datas = [...new Set(pend.map(p => p.data).filter(Boolean).concat(mesas.map(n => (mesasState[n] || {}).data).filter(Boolean)))];
+  let t = 'Ainda há ' + pend.length + ' pedido' + (pend.length === 1 ? '' : 's') + ' aberto' + (pend.length === 1 ? '' : 's') + ' de ' + (datas.join(', ') || 'ontem') + ' (' + formatMoney(totalVirada()) + ')';
+  if (mesas.length) t += ' · Mesa' + (mesas.length === 1 ? '' : 's') + ' ' + mesas.join(', ') + ' ainda aberta' + (mesas.length === 1 ? '' : 's');
+  t += '. Nada foi encerrado sozinho: escolha continuar com eles abertos ou encerrar tudo agora.';
+  return t;
+}
+function renderAlertaVirada(){
+  const box = document.getElementById('alertaVirada');
+  if (!box) return;
+  if (!adminLogado) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const txt = resumoViradaTexto();
+  if (!txt) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'block';
+  box.innerHTML = '<div style="background:#3a2a00;border:1px solid #FFB020;border-radius:10px;padding:12px;">' +
+    '<div style="font-weight:800;font-size:14px;margin-bottom:4px;">🌙 Virada do dia — pedidos ainda abertos</div>' +
+    '<div style="font-size:13px;line-height:1.5;">' + escapeHtml(txt) + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+    '<button class="btn-mini green" onclick="continuarVirada()">▶️ Continuar abertos</button>' +
+    '<button class="btn-mini" onclick="encerrarVirada()">✅ Encerrar tudo</button>' +
+    '<button class="btn-mini" onclick="abrirVirada()">Ver detalhes</button>' +
+    '</div></div>';
+}
+function abrirVirada(){
+  const txt = resumoViradaTexto();
+  if (!txt) { showToast('Nenhum pedido aberto de outro dia'); return; }
+  const pend = pedidosVirada();
+  document.getElementById('viradaTexto').textContent = txt;
+  document.getElementById('viradaLista').innerHTML = pend.map(p => '<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);">#' + (p.num || '') + ' · ' + (p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada') + ' · ' + escapeHtml(p.nome || '') + ' · <b>' + formatMoney(p.total || 0) + '</b> · ' + statusLabel(p.status) + ' · ' + escapeHtml(p.data || '') + '</div>').join('');
+  document.getElementById('viradaOverlay').classList.add('show');
+}
+function fecharVirada(){ document.getElementById('viradaOverlay').classList.remove('show'); }
+function verificarViradaAdmin(){
+  if (!adminLogado) return;
+  const pend = pedidosVirada();
+  const mesas = mesasVirada();
+  renderAlertaVirada();
+  if (!pend.length && !mesas.length) return;
+  const chave = hojeStr() + '|' + pend.map(p => p._key).sort().join(',') + '|' + mesas.join(',');
+  if (_viradaMostrada === chave) return;
+  _viradaMostrada = chave;
+  try { localStorage.setItem('camisa11mario_virada_vista', chave); } catch(e){}
+  setTimeout(() => { if (adminLogado && (pedidosVirada().length || mesasVirada().length)) abrirVirada(); }, 600);
+}
+async function continuarVirada(){
+  const hoje = hojeStr();
+  const pend = pedidosVirada();
+  const mesas = mesasVirada();
+  if (!pend.length && !mesas.length) { fecharVirada(); renderAlertaVirada(); return; }
+  fecharVirada();
+  try {
+    if (initFirebase()) {
+      for (const p of pend) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+      for (const n of mesas) {
+        const ref = getMesasRef();
+        if (ref) { try { await ref.child(n).update({ data: hoje }); } catch(e){} }
+        const daMesa = pedidosAdmin.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado' && p.data && p.data !== hoje);
+        for (const p of daMesa) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+      }
+    }
+  } catch(e){}
+  pedidosAdmin.forEach(p => { if (p && ((pend.indexOf(p) >= 0) || (p.tipo === 'mesa' && mesas.indexOf(String(p.mesa)) >= 0 && p.status !== 'cancelado'))) p.data = hoje; });
+  mesas.forEach(n => { if (mesasState[n]) mesasState[n].data = hoje; });
+  _viradaMostrada = '';
+  showToast('Continuando com os pedidos abertos 👍');
+  renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe(); renderAlertaVirada();
+}
+async function encerrarVirada(){
+  const pend = pedidosVirada();
+  const mesas = mesasVirada();
+  if (!pend.length && !mesas.length) { fecharVirada(); return; }
+  const total = totalVirada();
+  fecharVirada();
+  const ok = await pedirConfirmacao('Encerrar os pedidos abertos?', 'Vão ser encerrados ' + pend.length + ' pedido' + (pend.length === 1 ? '' : 's') + ' (' + formatMoney(total) + ')' + (mesas.length ? ' e fechadas as mesas ' + mesas.join(', ') : '') + '. Os pedidos de mesa vão para "entregue" e as mesas vão para o histórico. Continuar?', 'Sim, encerrar tudo');
+  if (!ok) return;
+  const hoje = hojeStr();
+  try {
+    if (initFirebase()) {
+      for (const p of pend) { try { await fbRef.child(p._key).update({ status: 'entregue' }); } catch(e){} }
+      for (const n of mesas) {
+        const daMesa = pedidosAdmin.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado');
+        for (const p of daMesa) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+      }
+      const ref = getMesasRef();
+      if (ref) for (const n of mesas) { try { await ref.child(n).set({ data: hoje, fechada: true, fechadaEm: Date.now() }); } catch(e){} }
+    }
+  } catch(e){}
+  pend.forEach(p => { p.status = 'entregue'; });
+  mesas.forEach(n => {
+    pedidosAdmin.forEach(p => { if (p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado') p.data = hoje; });
+    if (mesasState[n]) { mesasState[n].fechada = true; mesasState[n].fechadaEm = Date.now(); mesasState[n].data = hoje; }
+  });
+  _viradaMostrada = '';
+  showToast('Pedidos encerrados 👍');
+  renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe(); renderAlertaVirada();
+}
+setInterval(() => { try { verificarViradaAdmin(); } catch(e){} }, 30000);
+
+
 function sessaoMesaLocal(){
   try { return JSON.parse(localStorage.getItem('camisa11mario_mesa') || '{}'); } catch(e){ return {}; }
 }
@@ -2543,7 +2719,7 @@ async function verificarSenhaMesa(){
   try {
     const snap = await ref.child(n).once('value');
     const mesa = snap.val();
-    if (mesa && mesa.data === hojeStr() && mesa.senha && !mesa.fechada) {
+    if (mesa && mesa.senha && !mesa.fechada) {
       if (digitada === mesa.senha) { salvarSessaoMesaLocal(n, digitada); return true; }
       showToast('Senha da mesa errada. Pergunta para quem está na mesa.');
       return false;
@@ -2570,7 +2746,7 @@ async function atualizarDicaSenhaMesa(){
   try {
     const snap = await ref.child(n).once('value');
     const mesa = snap.val();
-    if (mesa && mesa.data === hojeStr() && mesa.senha && !mesa.fechada) {
+    if (mesa && mesa.senha && !mesa.fechada) {
       dica.textContent = '🔒 Esta mesa tem senha — digite a senha para pedir.';
     } else {
       dica.textContent = 'Sem senha nesta mesa. Crie uma se quiser que só sua mesa peça (opcional).';
@@ -2665,7 +2841,7 @@ function renderMeuPedido(){
   const res = document.getElementById('meuPedidoResultado');
   if (!res || !nome) return;
   if (!_clienteCarregado) { res.innerHTML = '<div class="admin-empty">Buscando seu pedido...</div>'; return; }
-  const meus = pedidosCliente.filter(p => p && p.data === hojeStr() && (p.nome || '').trim().toLowerCase() === nome.toLowerCase() && p.status !== 'cancelado');
+  const meus = pedidosCliente.filter(p => p && pedidoVisivelHoje(p, hojeStr()) && (p.nome || '').trim().toLowerCase() === nome.toLowerCase() && p.status !== 'cancelado');
   const emAndamento = p => p.status === 'novo' || p.status === 'preparo' || p.status === 'pronto';
   meus.sort((a,b) => {
     const aa = emAndamento(a) ? 0 : 1, bb = emAndamento(b) ? 0 : 1;
@@ -2691,7 +2867,7 @@ function renderMinhaConta(){
   const footer = document.getElementById('minhaContaFooter');
   if (!atual || !res) return;
   if (!_clienteCarregado) { res.innerHTML = '<div class="admin-empty">Buscando sua conta...</div>'; return; }
-  const meus = pedidosCliente.filter(p => p && p.data === hojeStr() && String(p.mesa) === String(atual.mesa) && (p.nome || '').trim().toLowerCase() === atual.nome.toLowerCase() && p.status !== 'cancelado');
+  const meus = pedidosCliente.filter(p => p && pedidoVisivelHoje(p, hojeStr()) && String(p.mesa) === String(atual.mesa) && (p.nome || '').trim().toLowerCase() === atual.nome.toLowerCase() && p.status !== 'cancelado');
   meus.sort((a,b) => (a.ts || 0) - (b.ts || 0));
   if (!meus.length) {
     res.innerHTML = '<div class="admin-empty">Nada encontrado para <b>' + escapeHtml(atual.nome) + '</b> na Mesa ' + atual.mesa + ' hoje.</div>';
@@ -2718,11 +2894,11 @@ function renderPedidoMesa(){
   if (!atual || !box) return;
   const hoje = hojeStr();
   const mv = (typeof mesasState !== 'undefined' && mesasState[atual.mesa]) ? mesasState[atual.mesa] : {};
-  const contaPedida = !!(mv && mv.data === hoje && mv.contaPedida && !mv.fechada);
+  const contaPedida = !!(mv && mv.contaPedida && !mv.fechada);
   const contaIndoPor = (mv && mv.contaIndoPor) || '';
   const btnConta = document.getElementById('pedidoMesaContaBtn');
   if (!_clienteCarregado) { box.innerHTML = '<div class="admin-empty">Buscando o pedido da mesa...</div>'; footer.style.display = 'none'; return; }
-  const pedidosMesa = pedidosCliente.filter(p => p && p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(atual.mesa) && p.status !== 'cancelado');
+  const pedidosMesa = pedidosCliente.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(atual.mesa) && p.status !== 'cancelado' && (p.data === hoje || pedidoAberto(p) || (mv.data && p.data === mv.data)));
   pedidosMesa.sort((a,b) => (a.ts || 0) - (b.ts || 0));
   if (!pedidosMesa.length) {
     box.innerHTML = '<div class="admin-empty">Nenhum pedido na Mesa ' + atual.mesa + ' ainda.<br>Quando alguém da mesa pedir, aparece aqui.</div>';
@@ -2824,7 +3000,7 @@ function renderAlertaProntoGarcom(){
   const box = document.getElementById('alertaProntoGarcom');
   if (!box) return;
   const hoje = hojeStr();
-  const prontos = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado' && p.status !== 'entregue' && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p)));
+  const prontos = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue' && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p)));
   prontos.sort((a,b) => (a.ts || 0) - (b.ts || 0));
   if (!prontos.length) { box.innerHTML = ''; return; }
   box.innerHTML = prontos.map((p, idx) => {
@@ -2853,7 +3029,7 @@ function renderAlertaContaGarcom(){
   const box = document.getElementById('alertaContaGarcom');
   if (!box) return;
   const hoje = hojeStr();
-  const pedindo = Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && m.data === hoje && !m.fechada && m.contaPedida && !m.contaIndoPor; }).sort((a,b) => Number(a) - Number(b));
+  const pedindo = Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && !m.fechada && m.contaPedida && !m.contaIndoPor; }).sort((a,b) => Number(a) - Number(b));
   if (!pedindo.length) { box.innerHTML = ''; return; }
   box.innerHTML = pedindo.map(n => '<button class="alerta-conta pisca-vermelho" onclick="atenderContaMesa(\'' + n + '\')">🧾 Mesa ' + n + ' pediu a conta!<br><span style="font-size:12px;font-weight:600;">Toque para atender — vai aparecer “estou indo”</span></button>').join('');
 }
@@ -2910,7 +3086,7 @@ function pagamentoDados(){
   const st = pagamentoMesa;
   if (!st) return null;
   const hoje = hojeStr();
-  const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(st.n) && p.status !== 'cancelado');
+  const pedidosMesa = pedidosDaMesa(st.n, hoje);
   const pessoasMap = {};
   pedidosMesa.forEach(p => { const nome = ((p.nome || '').trim() || 'Sem nome'); if (!pessoasMap[nome]) pessoasMap[nome] = { total: 0 }; pessoasMap[nome].total += (p.total || 0); });
   const nomes = Object.keys(pessoasMap);
@@ -3058,14 +3234,16 @@ async function encerrarMesaPaga(){
   if (d.falta > 0.005) { showToast('Ainda falta ' + formatMoney(d.falta) + ' para fechar a conta'); return; }
   const ref = getMesasRef();
   const hoje = hojeStr();
-  const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(d.n) && p.status !== 'cancelado' && p.status !== 'entregue');
+  const pedidosMesa = pedidosDaMesa(d.n, hoje).filter(p => p.status !== 'entregue');
   try {
     const mesa = mesasState[d.n] || {};
     if (ref) await ref.child(d.n).set({ data: hoje, fechada: true, fechadaEm: Date.now(), pago: true, pagoPor: garcomLogado || 'admin', pagamentos: mesa.pagamentos || null });
     if (initFirebase()) {
       for (const p of pedidosMesa) { try { await fbRef.child(p._key).update({ status: 'entregue' }); } catch(e){} }
+      for (const p of pedidosDaMesa(d.n, hoje)) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
     }
     pedidosMesa.forEach(p => { p.status = 'entregue'; });
+    pedidosDaMesa(d.n, hoje).forEach(p => { p.data = hoje; });
     fecharPagamentoMesa();
     showToast('Mesa ' + d.n + ' paga e encerrada 👍');
     renderAdmin();
@@ -3088,7 +3266,7 @@ function renderHistoricoGarcom(){
   const fechadas = Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && m.data === hoje && m.fechada; }).sort((a,b) => Number(a) - Number(b));
   if (!fechadas.length) { box.innerHTML = '<div class="admin-empty">Nenhuma conta encerrada hoje ainda.<br>Quando uma mesa fechar, ela aparece aqui.</div>'; return; }
   box.innerHTML = fechadas.map(n => {
-    const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado');
+    const pedidosMesa = pedidosDaMesa(n, hoje);
     const pessoas = {};
     pedidosMesa.forEach(p => { const nome = ((p.nome || '').trim() || 'Sem nome'); if (!pessoas[nome]) pessoas[nome] = { total: 0 }; pessoas[nome].total += (p.total || 0); });
     const totalMesa = Object.values(pessoas).reduce((s, x) => s + x.total, 0);
@@ -3118,14 +3296,14 @@ function alternarMesaGarcom(n){
 
 function renderMesasGarcom(lista, hoje){
   const numeros = {};
-  Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && m.data === hoje && !m.fechada) numeros[n] = true; });
-  pedidosAdmin.forEach(p => { if (p.data === hoje && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
-  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.data === hoje && m.fechada) delete numeros[n]; });
+  Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && !m.fechada) numeros[n] = true; });
+  pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
+  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada) delete numeros[n]; });
   const mesas = Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
   if (!mesas.length) { lista.innerHTML = '<div class="admin-empty">Nenhuma mesa aberta hoje.</div>'; return; }
   lista.innerHTML = mesas.map(n => {
     const mesa = mesasState[n] || {};
-    const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado');
+    const pedidosMesa = pedidosDaMesa(n, hoje);
     const pessoas = {};
     pedidosMesa.forEach(p => {
       const nome = ((p.nome || '').trim() || 'Sem nome');
@@ -3181,8 +3359,8 @@ async function atualizarOcupacaoMesas(){
     const snapMesas = resultados[0], snapPed = resultados[1];
     const hoje = hojeStr();
     const ocupadas = {};
-    if (snapMesas) snapMesas.forEach(ch => { const m = ch.val(); if (m && m.data === hoje && !m.fechada) ocupadas[ch.key] = true; });
-    if (snapPed) snapPed.forEach(ch => { const p = ch.val(); if (p && p.data === hoje && p.tipo === 'mesa' && p.mesa && p.status !== 'cancelado' && p.status !== 'entregue') ocupadas[String(p.mesa)] = true; });
+    if (snapMesas) snapMesas.forEach(ch => { const m = ch.val(); if (m && !m.fechada) ocupadas[ch.key] = true; });
+    if (snapPed) snapPed.forEach(ch => { const p = ch.val(); if (p && pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa && p.status !== 'cancelado' && p.status !== 'entregue') ocupadas[String(p.mesa)] = true; });
     let html = '';
     for (let i = 1; i <= CONFIG.totalMesas; i++) {
       let rotulo = 'Mesa ' + i;
@@ -3259,7 +3437,7 @@ async function pedirConta(){
 function mesaFechadaLimpaSessao(n){
   const sess = sessaoMesaLocal();
   const m = mesasState[n];
-  if (sess.mesa && String(sess.mesa) === String(n) && m && m.fechada && m.data === hojeStr()) {
+  if (sess.mesa && String(sess.mesa) === String(n) && m && m.fechada) {
     try { localStorage.removeItem('camisa11mario_mesa'); } catch(e){}
     atualizarChipMesa();
   }
@@ -3309,10 +3487,10 @@ function renderMesasAdmin(){
   const numeros = {};
   Object.keys(mesasState).forEach(n => {
     const m = mesasState[n];
-    if (m && m.data === hoje && !m.fechada) numeros[n] = true;
+    if (m && !m.fechada) numeros[n] = true;
   });
-  pedidosAdmin.forEach(p => { if (p.data === hoje && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
-  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.data === hoje && m.fechada) delete numeros[n]; });
+  pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
+  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada) delete numeros[n]; });
   const lista = Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
   const contasPendentes = lista.filter(n => mesasState[n] && mesasState[n].contaPedida).length;
   const tabMesas = document.querySelector('[data-aba="mesas"]');
@@ -3323,7 +3501,7 @@ function renderMesasAdmin(){
   }
   wrap.innerHTML = lista.map(n => {
     const mesa = mesasState[n] || {};
-    const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado');
+    const pedidosMesa = pedidosDaMesa(n, hoje);
     const pessoas = {};
     pedidosMesa.forEach(p => {
       const nome = ((p.nome || '').trim() || 'Sem nome');
@@ -3367,8 +3545,9 @@ async function limparSenhaMesa(n){
 async function fecharMesa(n){
   const ref = getMesasRef();
   const hoje = hojeStr();
-  const pedidosMesa = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado' && p.status !== 'entregue');
-  const totalMesaFechar = pedidosAdmin.filter(p => p.data === hoje && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado').reduce((s, p) => s + (p.total || 0), 0);
+  const todosMesaFechar = pedidosDaMesa(n, hoje);
+  const pedidosMesa = todosMesaFechar.filter(p => p.status !== 'entregue');
+  const totalMesaFechar = todosMesaFechar.reduce((s, p) => s + (p.total || 0), 0);
   const pagoMesaFechar = (mesasState[n] && mesasState[n].pagamentos) ? Object.values(mesasState[n].pagamentos).reduce((s, x) => s + (Number(x.valor) || 0), 0) : 0;
   const faltaMesaFechar = Math.max(0, totalMesaFechar - pagoMesaFechar);
   const okFechar = await pedirConfirmacao('Fechar a Mesa ' + n + '?', faltaMesaFechar > 0.005 ? 'Ainda falta ' + formatMoney(faltaMesaFechar) + ' para pagar nesta mesa. Fechar mesmo assim?' : 'A conta está paga. Fechar a mesa e liberar para o próximo cliente?', 'Sim, fechar mesa');
@@ -3377,8 +3556,10 @@ async function fecharMesa(n){
     if (ref) await ref.child(n).set({ data: hoje, fechada: true, fechadaEm: Date.now() });
     if (initFirebase()) {
       for (const p of pedidosMesa) { try { await fbRef.child(p._key).update({ status: 'entregue' }); } catch(e){} }
+      for (const p of todosMesaFechar) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
     }
     pedidosMesa.forEach(p => { p.status = 'entregue'; });
+    todosMesaFechar.forEach(p => { p.data = hoje; });
     showToast('Mesa ' + n + ' fechada 👍');
     renderAdmin();
     renderMesasAdmin();
@@ -3441,7 +3622,7 @@ async function nomeJaExisteNaMesa(mesa, nome){
     let existe = false;
     snap.forEach(ch => {
       const p = ch.val();
-      if (p && p.data === hojeStr() && String(p.mesa) === String(mesa) && (p.nome || '').trim().toLowerCase() === nome.toLowerCase() && p.status !== 'cancelado') existe = true;
+      if (p && pedidoVisivelHoje(p, hojeStr()) && String(p.mesa) === String(mesa) && (p.nome || '').trim().toLowerCase() === nome.toLowerCase() && p.status !== 'cancelado') existe = true;
     });
     return existe;
   } catch(e){ return false; }
@@ -4214,7 +4395,7 @@ function renderGarcom(){
   const lista = document.getElementById('garcomLista');
   if (!lista) return;
   const hoje = hojeStr();
-  const deHoje = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado');
+  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado');
   deHoje.sort((a,b) => (b.ts || 0) - (a.ts || 0));
   document.getElementById('garcomStatAbertos').textContent = deHoje.filter(p => p.status !== 'entregue').length;
   document.getElementById('garcomStatEntregues').textContent = deHoje.filter(p => p.status === 'entregue').length;
@@ -4225,7 +4406,7 @@ function renderGarcom(){
   if (!deHoje.length) { lista.innerHTML = '<div class="admin-empty">Nenhum pedido hoje ainda.<br>Quando chegar um pedido, ele aparece aqui.</div>'; return; }
   lista.innerHTML = deHoje.map(p => {
     const itensHtml = (p.itens || []).map(i => '<div>' + i.qtd + 'x ' + escapeHtml(i.nome) + '</div>').join('');
-    const mesaAberta = p.tipo === 'mesa' && !(mesasState[String(p.mesa)] && mesasState[String(p.mesa)].data === hoje && mesasState[String(p.mesa)].fechada);
+    const mesaAberta = p.tipo === 'mesa' && !(mesasState[String(p.mesa)] && mesasState[String(p.mesa)].fechada);
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') + (mesaAberta ? ' 🟢' : '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
     const entregue = p.status === 'entregue';
     const comigo = p.garcom && p.garcom === garcomLogado;
@@ -4285,7 +4466,7 @@ function renderParteView(papel){
   const campoItens = papel === 'cozinha' ? 'marmitas' : 'espetos';
   const prontoCampo = papel === 'cozinha' ? 'cozinhaPronto' : 'churrasqueiroPronto';
   const porCampo = papel === 'cozinha' ? 'cozinhaPor' : 'churrasqueiroPor';
-  const deHoje = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado' && p.status !== 'entregue' && dividirPedido(p)[campoItens].length > 0);
+  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue' && dividirPedido(p)[campoItens].length > 0);
   deHoje.sort((a,b) => (b.ts || 0) - (a.ts || 0));
   const viuCampo = papel === 'cozinha' ? 'cozinhaViu' : 'churrasqueiroViu';
   const vistaAberta = document.getElementById('garcomView') && document.getElementById('garcomView').classList.contains('show');
@@ -4362,7 +4543,7 @@ function registrarProntos(){
   const nomes = Object.keys(quantidades);
   if (!nomes.length) { showToast('Digite a quantidade pronta de algum espeto'); return; }
   const hoje = hojeStr();
-  const fila = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado' && p.status !== 'entregue').sort((a,b) => (a.ts || 0) - (b.ts || 0));
+  const fila = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue').sort((a,b) => (a.ts || 0) - (b.ts || 0));
   const afetados = [];
   const mesasDestino = [];
   nomes.forEach(nm => {
@@ -4405,7 +4586,7 @@ function registrarProntasCozinha(){
   const nomes = Object.keys(quantidades);
   if (!nomes.length) { showToast('Digite a quantidade pronta de alguma marmita'); return; }
   const hoje = hojeStr();
-  const fila = pedidosAdmin.filter(p => p.data === hoje && p.status !== 'cancelado' && p.status !== 'entregue').sort((a,b) => (a.ts || 0) - (b.ts || 0));
+  const fila = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue').sort((a,b) => (a.ts || 0) - (b.ts || 0));
   const afetados = [];
   const mesasDestino = [];
   nomes.forEach(nm => {
