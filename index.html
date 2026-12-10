@@ -549,6 +549,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 
 <div class="mesa-chip" id="mesaChip"><i class="fa-solid fa-chair"></i> Você está na <b id="mesaChipNum"></b> — o pedido vai direto para a cozinha <button class="chip-trocar" onclick="trocarIdentidade()">Trocar</button></div>
 <div class="admin-banner" id="adminBanner"><i class="fa-solid fa-user-gear"></i> Modo admin — monte o pedido e salve. <button onclick="cancelarPedidoAdmin()">Cancelar</button></div>
+<div class="admin-banner" id="garcomBanner"><i class="fa-solid fa-bell-concierge"></i> Modo garçom — monte o pedido da mesa e salve. <button onclick="cancelarPedidoGarcom()">Cancelar</button></div>
 
 <section class="hero">
   <h1 class="sr-only">Camisa 11 Smoke &amp; Grill</h1>
@@ -887,6 +888,9 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
     <div class="admin-stats">
       <div class="stat-box"><b id="garcomStatAbertos">0</b><span id="garcomStatAbertosLabel">a entregar</span></div>
       <div class="stat-box"><b id="garcomStatEntregues">0</b><span id="garcomStatEntreguesLabel">entregues hoje</span></div>
+    </div>
+    <div id="garcomPedidoManualWrap" style="margin-bottom:12px;display:none;">
+      <button class="btn-primary" onclick="iniciarPedidoGarcom()"><i class="fa-solid fa-pen-to-square"></i> 📝 Pedido Manual</button>
     </div>
     <div class="admin-tabs" id="garcomTabs" style="display:none;">
       <button class="admin-tab active" data-aba-garcom="pedidos" onclick="mostrarAbaGarcom('pedidos')">Pedidos</button>
@@ -1554,16 +1558,16 @@ function verMesaConta(n){
 // ==========================================
 async function enviarPedido(){
   let nome = document.getElementById('nomeCliente').value.trim();
-  if (modoAdmin && !tipoPedido) tipoPedido = 'mesa';
-  if (modoAdmin && !nome) nome = tipoPedido === 'mesa' ? ('Mesa ' + document.getElementById('numeroMesa').value) : 'Balcão';
-  if (!modoAdmin && !nome) { showToast('Digita seu nome pra gente identificar o pedido'); return; }
+  if ((modoAdmin || modoGarcom) && !tipoPedido) tipoPedido = 'mesa';
+  if ((modoAdmin || modoGarcom) && !nome) nome = tipoPedido === 'mesa' ? ('Mesa ' + document.getElementById('numeroMesa').value) : 'Balcão';
+  if (!modoAdmin && !modoGarcom && !nome) { showToast('Digita seu nome pra gente identificar o pedido'); return; }
   if (!tipoPedido) { showToast('Escolhe: retirada, entrega ou mesa'); return; }
   if (tipoPedido === 'mesa' && !modoAdmin && !document.getElementById('numeroMesa').value) { showToast('Escolhe a mesa'); return; }
-  if (tipoPedido === 'mesa' && !modoAdmin) {
+  if (tipoPedido === 'mesa' && !modoAdmin && !modoGarcom) {
     const okSenha = await verificarSenhaMesa();
     if (!okSenha) return;
   }
-  if (tipoPedido === 'mesa' && !modoAdmin) {
+  if (tipoPedido === 'mesa' && !modoAdmin && !modoGarcom) {
     const sess = sessaoMesaLocal();
     if ((sess.nome || '').toLowerCase() !== nome.toLowerCase()) {
       const existe = await nomeJaExisteNaMesa(document.getElementById('numeroMesa').value, nome);
@@ -1632,13 +1636,14 @@ async function enviarPedido(){
     total: totalCarrinho(), totalItens: totalItens(),
     data: dataStr, hora: horaStr, ts: Date.now(),
     pagamento: pagamentoEscolhido,
-    status: 'novo', origem: modoAdmin ? 'admin' : 'cliente'
+    status: 'novo', origem: modoAdmin ? 'admin' : (modoGarcom ? 'garcom' : 'cliente'),
+    feitoPor: modoGarcom ? (nomeAtivo || '') : null
   };
   salvarPedidoFirebase(pedido);
-  if (tipoPedido === 'mesa' && !modoAdmin) salvarSessaoMesaLocal(document.getElementById('numeroMesa').value, (document.getElementById('senhaMesaInput').value || '').trim());
-  if (!modoAdmin && nome) { try { localStorage.setItem('camisa11mario_cliente_nome', nome); } catch(e){} }
-  if (!modoAdmin && tipoPedido === 'entrega') { const end = (document.getElementById('enderecoEntrega').value || '').trim(); if (end) { try { localStorage.setItem('camisa11mario_cliente_endereco', end); } catch(e){} } }
-  if (!modoAdmin) {
+  if (tipoPedido === 'mesa' && !modoAdmin && !modoGarcom) salvarSessaoMesaLocal(document.getElementById('numeroMesa').value, (document.getElementById('senhaMesaInput').value || '').trim());
+  if (!modoAdmin && !modoGarcom && nome) { try { localStorage.setItem('camisa11mario_cliente_nome', nome); } catch(e){} }
+  if (!modoAdmin && !modoGarcom && tipoPedido === 'entrega') { const end = (document.getElementById('enderecoEntrega').value || '').trim(); if (end) { try { localStorage.setItem('camisa11mario_cliente_endereco', end); } catch(e){} } }
+  if (!modoAdmin && !modoGarcom) {
     const numeroLimpo = CONFIG.whatsappNumero.replace(/[^0-9]/g, '');
     window.open(`https://wa.me/${numeroLimpo}?text=${encodeURIComponent(msg)}`, '_blank');
   }
@@ -1662,6 +1667,12 @@ async function enviarPedido(){
     document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp';
     showToast('Pedido salvo! Apareceu no painel do admin 👍');
     entrarAdmin();
+  } else if (modoGarcom) {
+    modoGarcom = false;
+    document.getElementById('garcomBanner').classList.remove('show');
+    document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp';
+    showToast('Pedido salvo! Apareceu no painel 👍');
+    abrirEquipe();
   } else {
     showToast('Pedido recebido! Confirma no WhatsApp 👍');
   }
@@ -1687,6 +1698,7 @@ let fbRef = null, fbPronto = false;
 let pedidosAdmin = [];
 let filtroAdmin = 'todos';
 let modoAdmin = false;
+let modoGarcom = false;
 let adminLogado = false;
 let fbCargaInicial = false;
 let autoImprimir = true;
@@ -1873,9 +1885,9 @@ function iniciarEscutaAdmin(){
     const i = pedidosAdmin.findIndex(x => x._key === p._key);
     if (i >= 0) pedidosAdmin[i] = p; else pedidosAdmin.push(p);
     pedidosAdmin.sort((a,b) => (b.ts || 0) - (a.ts || 0));
-    if (fbCargaInicial && p.status === 'novo' && (p.origem === 'cliente' || p.origem === 'admin')) {
+    if (fbCargaInicial && p.status === 'novo' && (p.origem === 'cliente' || p.origem === 'admin' || p.origem === 'garcom')) {
       beepNovoPedido();
-      if (adminLogado && p.origem === 'cliente') mostrarAlertaNovoPedido(p._key);
+      if (adminLogado && (p.origem === 'cliente' || p.origem === 'garcom')) mostrarAlertaNovoPedido(p._key);
       if (papelAtivo) {
         const partesNovo = dividirPedido(p);
         const relevanteEquipe = papelAtivo === 'garcom' || (papelAtivo === 'cozinha' && partesNovo.marmitas.length) || (papelAtivo === 'churrasqueiro' && partesNovo.espetos.length);
@@ -1883,7 +1895,7 @@ function iniciarEscutaAdmin(){
       }
       const ondeNovo = p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada';
       const keyNovo = p._key;
-      if (adminLogado && p.origem === 'cliente') showToast('🔔 Novo pedido #' + (p.num || '') + ' · ' + ondeNovo, () => irParaPedidoAdmin(keyNovo));
+      if (adminLogado && (p.origem === 'cliente' || p.origem === 'garcom')) showToast('🔔 Novo pedido #' + (p.num || '') + ' · ' + ondeNovo, () => irParaPedidoAdmin(keyNovo));
       else if (papelAtivo) {
         const partesNovo2 = dividirPedido(p);
         const relevante2 = papelAtivo === 'garcom' || (papelAtivo === 'cozinha' && partesNovo2.marmitas.length) || (papelAtivo === 'churrasqueiro' && partesNovo2.espetos.length);
@@ -2224,7 +2236,7 @@ function renderAdmin(){
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
     return '<div class="pedido-card ' + (p.status === 'novo' ? 'novo' : '') + '" data-key="' + p._key + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">Pedido #' + (p.num || '') + ' · ' + tipoTxt + '</div>' +
-      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + ' ' + (p.data || '') + (p.origem === 'admin' ? ' · feito no balcão' : '') + (p.ts ? ' · <span data-espera-ts="' + p.ts + VERMELHO + '⏱️ ' + tempoEsperaTxt(p.ts) + '</span>' : '') + '</div></div>' +
+      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + ' ' + (p.data || '') + (p.origem === 'admin' ? ' · feito no balcão' : '') + (p.origem === 'garcom' ? ' · pedido pelo garçom ' + escapeHtml(p.feitoPor || '') : '') + (p.ts ? ' · <span data-espera-ts="' + p.ts + VERMELHO + '⏱️ ' + tempoEsperaTxt(p.ts) + '</span>' : '') + '</div></div>' +
       '<span class="status-badge status-' + p.status + '">' + statusLabel(p.status) + '</span></div>' +
       '<div class="pedido-itens">' + itensHtml + '</div>' +
       (p.obs ? '<div class="pedido-obs">📝 ' + escapeHtml(p.obs) + '</div>' : '') +
@@ -2313,6 +2325,24 @@ function cancelarPedidoAdmin(){
   document.getElementById('adminBanner').classList.remove('show');
   document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp';
   entrarAdmin();
+}
+// ---------- PEDIDO MANUAL DO GARÇOM (mesmo fluxo do admin) ----------
+// O garçom monta o pedido na tela do cliente (mesa, nome, itens) e salva
+// no Firebase; o pedido aparece para admin, cozinha e churrasqueiro como
+// qualquer pedido, sem pedir senha da mesa nem abrir o WhatsApp.
+function iniciarPedidoGarcom(){
+  modoGarcom = true;
+  sairEquipe();
+  document.getElementById('garcomBanner').classList.add('show');
+  document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fa-solid fa-check"></i> Salvar pedido';
+  window.scrollTo(0, 0);
+  showToast('Modo garçom: monte o pedido da mesa');
+}
+function cancelarPedidoGarcom(){
+  modoGarcom = false;
+  document.getElementById('garcomBanner').classList.remove('show');
+  document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp';
+  abrirEquipe();
 }
 
 // ---------- MESA PELA URL (?mesa=5) E ATALHO ADMIN (?admin=1) ----------
@@ -4143,6 +4173,7 @@ function entrarEquipe(papel, nome){
   abaGarcom = 'pedidos';
   mesaAbertaGarcom = null;
   document.getElementById('garcomTabs').style.display = papel === 'garcom' ? 'flex' : 'none';
+  document.getElementById('garcomPedidoManualWrap').style.display = papel === 'garcom' ? 'block' : 'none';
   document.getElementById('historicoFab').classList.toggle('show', papel === 'garcom');
   renderEquipe();
 }
