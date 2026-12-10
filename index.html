@@ -4311,7 +4311,7 @@ function renderParteView(papel){
     if (papel === 'churrasqueiro') {
       const prontos = totaisProntos[nm] || 0;
       const faltam = totaisTipos[nm] - prontos;
-      let linha = '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + totaisTipos[nm] + ' · faltam fazer ' + faltam + '</b></div>';
+      let linha = '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + faltam + ' para fazer (de ' + totaisTipos[nm] + ')</b></div>';
       if (prontos > 0) linha += '<div class="resumo-linha garcom-aguardando"><span>🔴 Garçom ainda não pegou:</span><b>' + prontos + '</b></div>';
       return linha;
     }
