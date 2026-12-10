@@ -478,6 +478,10 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 .status-cancelado{background:rgba(225,82,82,.2);color:#ff7b7b;}
 .pedido-itens{font-size:13px;margin-top:10px;line-height:1.7;color:var(--cream);}
 .pedido-obs{font-size:12px;color:var(--ash);margin-top:6px;}
+/* Pronto no garçom: cozinha (âmbar) e churrasco (vermelho) — cores diferentes para distinguir de relance */
+.pronto-cozinha{color:#FFB020;font-weight:700;}
+.pronto-churrasco{color:#FF5252;font-weight:700;}
+.pronto-completo{color:#4be38a;font-weight:800;}
 .pedido-total{display:flex;justify-content:space-between;font-family:'Oswald';font-size:17px;color:var(--gold);margin-top:10px;border-top:1px solid var(--line);padding-top:8px;}
 .pedido-acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
 .btn-mini{flex:1;min-width:80px;padding:11px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:12.5px;font-weight:700;cursor:pointer;font-family:'Inter';}
@@ -2827,13 +2831,13 @@ function renderAlertaProntoGarcom(){
     const espetoPronto = !!detalhesEspetosProntos(p);
     const tudoPronto = marmitasProntas(p) && espetosProntos(p);
     const detalhes = [];
-    if (espetoPronto) detalhes.push(detalhesEspetosProntos(p));
-    if (marmitaPronta) detalhes.push(detMarmitas);
+    if (espetoPronto) detalhes.push('<span class="pronto-churrasco">🥩 ' + escapeHtml(detalhesEspetosProntos(p)) + '</span>');
+    if (marmitaPronta) detalhes.push('<span class="pronto-cozinha">🍲 ' + escapeHtml(detMarmitas) + '</span>');
     const onde = p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada';
     const titulo = tudoPronto ? 'Pedido pronto! Venha buscar a marmita e o churrasco' : 'Pronto para buscar';
     const ordem = idx + 1;
     const ehPrimeiro = idx === 0;
-    return '<button class="alerta-novo-pedido pisca-verde" style="margin-bottom:8px;' + (ehPrimeiro ? 'font-size:17px;padding:14px 12px;' : '') + '" onclick="verPedidoProntoGarcom(\'' + p._key + '\')"><span style="font-size:' + (ehPrimeiro ? '32' : '20') + 'px;font-weight:900;margin-right:8px;">' + ordem + '</span>🍖 ' + onde + ' · Pedido #' + (p.num || '') + ' — ' + titulo + '<br><span style="font-size:12px;font-weight:600;">' + detalhes.map(escapeHtml).join(' · ') + '</span></button>';
+    return '<button class="alerta-novo-pedido pisca-verde" style="margin-bottom:8px;' + (ehPrimeiro ? 'font-size:17px;padding:14px 12px;' : '') + '" onclick="verPedidoProntoGarcom(\'' + p._key + '\')"><span style="font-size:' + (ehPrimeiro ? '32' : '20') + 'px;font-weight:900;margin-right:8px;">' + ordem + '</span>🍖 ' + onde + ' · Pedido #' + (p.num || '') + ' — ' + titulo + '<br><span style="font-size:12px;font-weight:600;">' + detalhes.join(' · ') + '</span></button>';
   }).join('');
 }
 function verPedidoProntoGarcom(key){
@@ -4233,8 +4237,9 @@ function renderGarcom(){
       '<div class="pedido-total"><span>Total</span><span>' + formatMoney(p.total || 0) + '</span></div>' +
       (entregue && p.entreguePor ? '<div class="pedido-obs">✅ Entregue pelo garçom <b>' + escapeHtml(p.entreguePor) + '</b></div>' : '') +
       (!entregue && p.garcom ? '<div class="pedido-obs">🤝 Com o garçom <b>' + escapeHtml(p.garcom) + '</b></div>' : '') +
-      (!entregue && detalhesMarmitasProntas(p) ? '<div class="pedido-obs">🍲 Marmitas prontas: ' + escapeHtml(detalhesMarmitasProntas(p)) + (p.cozinhaPor ? ' — feitas por <b>' + escapeHtml(p.cozinhaPor) + '</b>' : '') + '</div>' : '') +
-      (!entregue && detalhesEspetosProntos(p) ? '<div class="pedido-obs">🥩 Espetinhos prontos: ' + escapeHtml(detalhesEspetosProntos(p)) + (p.churrasqueiroPor ? ' — feitos por <b>' + escapeHtml(p.churrasqueiroPor) + '</b>' : '') + '</div>' : '') +
+      (!entregue && detalhesMarmitasProntas(p) ? '<div class="pedido-obs pronto-cozinha">🍲 Marmitas prontas: ' + escapeHtml(detalhesMarmitasProntas(p)) + (p.cozinhaPor ? ' — feitas por <b>' + escapeHtml(p.cozinhaPor) + '</b>' : '') + '</div>' : '') +
+      (!entregue && detalhesEspetosProntos(p) ? '<div class="pedido-obs pronto-churrasco">🥩 Espetinhos prontos: ' + escapeHtml(detalhesEspetosProntos(p)) + (p.churrasqueiroPor ? ' — feitos por <b>' + escapeHtml(p.churrasqueiroPor) + '</b>' : '') + '</div>' : '') +
+      (!entregue && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p)) && marmitasProntas(p) && espetosProntos(p) ? '<div class="pedido-obs pronto-completo">✅ Pedido completo — pode buscar</div>' : '') +
       '<div class="pedido-acoes">' +
       (!entregue && !comOutro ? '<button class="btn-mini primary" onclick="aceitarPedidoGarcom(\'' + p._key + '\')">Deixa comigo</button>' : '') +
       (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">Entreguei</button>' : '') +
