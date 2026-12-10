@@ -2218,6 +2218,7 @@ function renderFinanceiro(){
 }
 // ---------- CONFIG FINANCEIRO (aluguel, salários, despesas) ----------
 function renderFinConfig(){
+  const _focoFin = (function(){ const a = document.activeElement; if (!a || !a.dataset) return null; const d = a.dataset; const chave = d.finSalNome !== undefined ? 'sn:' + d.finSalNome : d.finSalValor !== undefined ? 'sv:' + d.finSalValor : d.finDesNome !== undefined ? 'dn:' + d.finDesNome : d.finDesValor !== undefined ? 'dv:' + d.finDesValor : null; return chave ? { chave: chave, pos: (typeof a.selectionStart === 'number' ? a.selectionStart : null) } : null; })();
   const g = id => document.getElementById(id);
   if (!g('cfgFinAluguel')) return;
   const al = g('cfgFinAluguel');
@@ -2241,6 +2242,7 @@ function renderFinConfig(){
     des.querySelectorAll('[data-fin-des-nome]').forEach(el => el.addEventListener('input', () => { const i = Number(el.dataset.finDesNome); if (configLoja.finDespesas[i]) configLoja.finDespesas[i].nome = el.value; }));
     des.querySelectorAll('[data-fin-des-valor]').forEach(el => el.addEventListener('input', () => { const i = Number(el.dataset.finDesValor); if (configLoja.finDespesas[i]) configLoja.finDespesas[i].valor = parseFloat(String(el.value).replace(',', '.')) || 0; }));
   }
+  if (_focoFin) { const partes = _focoFin.chave.split(':'); const mapa = { sn: 'data-fin-sal-nome', sv: 'data-fin-sal-valor', dn: 'data-fin-des-nome', dv: 'data-fin-des-valor' }; const el = document.querySelector('[' + mapa[partes[0]] + '="' + partes[1] + '"]'); if (el) { el.focus(); if (_focoFin.pos !== null) { try { el.setSelectionRange(_focoFin.pos, _focoFin.pos); } catch(e){} } } }
 }
 function adicionarFinSalario(){ if (!Array.isArray(configLoja.finSalarios)) configLoja.finSalarios = []; configLoja.finSalarios.push({ nome: '', valor: 0 }); renderFinConfig(); }
 function removerFinSalario(i){ if (Array.isArray(configLoja.finSalarios)) configLoja.finSalarios.splice(i, 1); renderFinConfig(); }
@@ -2625,6 +2627,7 @@ function renderAlertaVirada(){
   const box = document.getElementById('alertaVirada');
   if (!box) return;
   if (!adminLogado) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  if (viradaDecisaoHoje) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const txt = resumoViradaTexto();
   if (!txt) { box.style.display = 'none'; box.innerHTML = ''; return; }
   box.style.display = 'block';
@@ -2646,11 +2649,41 @@ function abrirVirada(){
   document.getElementById('viradaOverlay').classList.add('show');
 }
 function fecharVirada(){ document.getElementById('viradaOverlay').classList.remove('show'); }
+// ---------- DECISÃO DA VIRADA COMPARTILHADA ----------
+// Quando o admin decide "Continuar abertos" ou "Encerrar tudo" num
+// aparelho, a decisão vai para o Firebase (camisa11mario/virada/<dia>)
+// e os outros aparelhos não perguntam de novo naquele dia. "Decidir
+// depois" (só fechar o aviso) continua sendo só deste aparelho.
+let viradaDecisaoHoje = null;
+let viradaRef = null;
+let viradaOuvindo = false;
+function chaveDiaVirada(){ const dt = new Date(); return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0'); }
+function viradaRefGet(){
+  if (!initFirebase()) return null;
+  try { return firebase.database().ref('camisa11mario/virada'); } catch(e){ return null; }
+}
+function carregarVirada(){
+  if (viradaOuvindo) return;
+  const ref = viradaRefGet();
+  if (!ref) return;
+  viradaRef = ref; viradaOuvindo = true;
+  ref.on('value', snap => {
+    const v = snap.val() || {};
+    viradaDecisaoHoje = v[chaveDiaVirada()] || null;
+    if (viradaDecisaoHoje) { fecharVirada(); renderAlertaVirada(); }
+  });
+}
+function registrarDecisaoVirada(decisao){
+  const ref = viradaRef || viradaRefGet();
+  if (!ref) return;
+  try { ref.child(chaveDiaVirada()).set({ decisao: decisao, em: Date.now(), por: (typeof nomeAtivo !== 'undefined' && nomeAtivo) || 'admin' }); } catch(e){}
+}
 function verificarViradaAdmin(){
   if (!adminLogado) return;
   const pend = pedidosVirada();
   const mesas = mesasVirada();
   renderAlertaVirada();
+  if (viradaDecisaoHoje) return;
   if (!pend.length && !mesas.length) return;
   const chave = hojeStr() + '|' + pend.map(p => p._key).sort().join(',') + '|' + mesas.join(',');
   if (_viradaMostrada === chave) return;
@@ -2678,6 +2711,7 @@ async function continuarVirada(){
   pedidosAdmin.forEach(p => { if (p && ((pend.indexOf(p) >= 0) || (p.tipo === 'mesa' && mesas.indexOf(String(p.mesa)) >= 0 && p.status !== 'cancelado'))) p.data = hoje; });
   mesas.forEach(n => { if (mesasState[n]) mesasState[n].data = hoje; });
   _viradaMostrada = '';
+  registrarDecisaoVirada('continuar');
   showToast('Continuando com os pedidos abertos 👍');
   renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe(); renderAlertaVirada();
 }
@@ -2707,6 +2741,7 @@ async function encerrarVirada(){
     if (mesasState[n]) { mesasState[n].fechada = true; mesasState[n].fechadaEm = Date.now(); mesasState[n].data = hoje; }
   });
   _viradaMostrada = '';
+  registrarDecisaoVirada('encerrar');
   showToast('Pedidos encerrados 👍');
   renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe(); renderAlertaVirada();
 }
@@ -3675,6 +3710,37 @@ const CARDAPIO_PADRAO = CARDAPIO.map(i => ({ ...i }));
 let fbCardapioRef = null;
 let cardapioSujo = false;
 
+// ---------- AUTO-SALVAR CARDÁPIO ----------
+// O admin edita e o cardápio vai sozinho para os outros aparelhos ~2s
+// depois da última edição (o botão "Salvar cardápio" continua existindo).
+// O listener ignora valores recebidos enquanto cardapioSujo for true;
+// _ultimoCardapioSalvoJson guarda o último valor conhecido do Firebase
+// para o auto-save não sobrescrever um cardápio mais novo vindo de
+// outro aparelho (nesse caso avisa e espera o salvar manual).
+let _timerAutoCardapio = null;
+let _geracaoCardapio = 0;
+let _ultimoCardapioSalvoJson = '';
+let _cardapioRemotoNovo = false;
+let _avisadoRemotoNovo = false;
+function agendarAutoSalvarCardapio(){
+  _geracaoCardapio++;
+  if (_timerAutoCardapio) clearTimeout(_timerAutoCardapio);
+  _timerAutoCardapio = setTimeout(() => { salvarCardapioAutomatico().catch(()=>{}); }, 2000);
+}
+async function salvarCardapioAutomatico(){
+  if (!cardapioSujo) return;
+  if (_cardapioRemotoNovo) { if (!_avisadoRemotoNovo) { _avisadoRemotoNovo = true; showToast('O cardápio mudou em outro aparelho — toque em Salvar cardápio para confirmar suas mudanças'); } return; }
+  const gen = _geracaoCardapio;
+  const ref = getCardapioRef();
+  if (!ref) return;
+  try {
+    _ultimoCardapioSalvoJson = JSON.stringify(CARDAPIO);
+    await ref.set(CARDAPIO);
+    if (gen === _geracaoCardapio) { cardapioSujo = false; _cardapioRemotoNovo = false; _avisadoRemotoNovo = false; }
+    renderMenu(); atualizarFab();
+  } catch(e){ /* continua sujo; tenta de novo na próxima edição */ }
+}
+
 function getCardapioRef(){
   if (fbCardapioRef) return fbCardapioRef;
   if (!initFirebase()) return null;
@@ -3692,8 +3758,11 @@ function carregarCardapioFirebase(){
   ref.on('value', snap => {
     const v = snap.val();
     if (!Array.isArray(v) || !v.length) return;
-    if (cardapioSujo) return;
-    CARDAPIO = v.map(i => ({ ...i, preco: Number(i.preco) || 0 }));
+    const norm = v.map(i => ({ ...i, preco: Number(i.preco) || 0 }));
+    if (cardapioSujo) { if (_ultimoCardapioSalvoJson && JSON.stringify(norm) !== _ultimoCardapioSalvoJson) _cardapioRemotoNovo = true; return; }
+    if (JSON.stringify(norm) === JSON.stringify(CARDAPIO)) return;
+    _ultimoCardapioSalvoJson = JSON.stringify(norm);
+    CARDAPIO = norm;
     renderMenu();
     atualizarFab();
     if (adminLogado && abaAdmin === 'cardapio') renderConfigCardapio();
@@ -3743,6 +3812,7 @@ function renderConfigCardapio(){
     else item[campo] = el.value;
     if (campo === 'nome') ajustarAlturaNome(el);
     cardapioSujo = true;
+    agendarAutoSalvarCardapio();
   }));
 }
 
@@ -3750,6 +3820,7 @@ function adicionarItemCardapio(catId){
   const maxId = CARDAPIO.reduce((m, i) => Math.max(m, Number(i.id) || 0), 0);
   CARDAPIO.push({ id: maxId + 1, nome: 'Novo item', categoria: catId, preco: 0, custo: 0, desc: '', ativo: true });
   cardapioSujo = true;
+  agendarAutoSalvarCardapio();
   renderConfigCardapio();
   showToast('Item adicionado — edite nome e preço');
 }
@@ -3761,6 +3832,7 @@ function excluirItemCardapio(id){
     const idx = CARDAPIO.findIndex(i => i.id === id);
     CARDAPIO.splice(idx, 1);
     cardapioSujo = true;
+    agendarAutoSalvarCardapio();
     renderConfigCardapio();
   });
 }
@@ -3769,6 +3841,7 @@ function alternarItemAtivo(id){
   if (!item) return;
   item.ativo = itemAtivo(item) ? false : true;
   cardapioSujo = true;
+  agendarAutoSalvarCardapio();
   renderConfigCardapio();
 }
 function enviarFotoItem(input, id){
@@ -3786,7 +3859,7 @@ function enviarFotoItem(input, id){
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
       const item = CARDAPIO.find(i => i.id === id);
-      if (item) { item.foto = dataUrl; cardapioSujo = true; renderConfigCardapio(); showToast('Foto pronta — toque em Salvar cardápio'); }
+      if (item) { item.foto = dataUrl; cardapioSujo = true; agendarAutoSalvarCardapio(); renderConfigCardapio(); showToast('Foto pronta — sincronizando o cardápio 👍'); }
     };
     img.src = e.target.result;
   };
@@ -3795,9 +3868,11 @@ function enviarFotoItem(input, id){
 async function salvarCardapioFirebase(){
   const ref = getCardapioRef();
   if (!ref) { showToast('Sem conexão para salvar o cardápio'); return; }
+  const gen = _geracaoCardapio;
   try {
+    _ultimoCardapioSalvoJson = JSON.stringify(CARDAPIO);
     await ref.set(CARDAPIO);
-    cardapioSujo = false;
+    if (gen === _geracaoCardapio) { cardapioSujo = false; _cardapioRemotoNovo = false; _avisadoRemotoNovo = false; }
     renderMenu();
     atualizarFab();
     showToast('Cardápio salvo! Os clientes já veem a mudança 👍');
@@ -3808,10 +3883,11 @@ function restaurarCardapioPadrao(){
     if (!ok) return;
     CARDAPIO = CARDAPIO_PADRAO.map(i => ({ ...i }));
     cardapioSujo = true;
+    agendarAutoSalvarCardapio();
     renderConfigCardapio();
     renderMenu();
     atualizarFab();
-    showToast('Cardápio original restaurado — toque em Salvar cardápio para confirmar');
+    showToast('Cardápio original restaurado — sincronizando sozinho 👍');
   });
 }
 
@@ -3881,18 +3957,30 @@ function renderConfigLoja(){
   renderFinConfig();
   renderImpressorasConfig();
 }
-async function salvarConfigLoja(){
+async function salvarConfigLoja(automatico){
   const g = id => (document.getElementById(id).value || '').trim();
   const finAluguel = parseFloat(String((document.getElementById('cfgFinAluguel') || {}).value || '0').replace(',', '.')) || 0;
   const roteamentoSel = {};
   document.querySelectorAll('[data-roteamento-cat]').forEach(s2 => { if (s2.value) roteamentoSel[s2.dataset.roteamentoCat] = s2.value; });
-  configLoja = { pixChave: g('cfgPixChave'), pixNome: g('cfgPixNome'), waChurrasqueiro: g('cfgWaChurrasqueiro'), waCozinha: g('cfgWaCozinha'), waCaixa: g('cfgWaCaixa'), finAluguel, finSalarios: configLoja.finSalarios || [], finDespesas: configLoja.finDespesas || [], roteamento: Object.keys(roteamentoSel).length ? Object.assign({}, ROTEAMENTO_PADRAO, roteamentoSel) : (configLoja.roteamento || ROTEAMENTO_PADRAO) };
+  configLoja = { ...configLoja, pixChave: g('cfgPixChave'), pixNome: g('cfgPixNome'), waChurrasqueiro: g('cfgWaChurrasqueiro'), waCozinha: g('cfgWaCozinha'), waCaixa: g('cfgWaCaixa'), finAluguel, finSalarios: configLoja.finSalarios || [], finDespesas: configLoja.finDespesas || [], roteamento: Object.keys(roteamentoSel).length ? Object.assign({}, ROTEAMENTO_PADRAO, roteamentoSel) : (configLoja.roteamento || ROTEAMENTO_PADRAO) };
   try { localStorage.setItem('camisa11mario_config', JSON.stringify(configLoja)); } catch(e){}
   const ref = getConfigRef();
-  if (!ref) { showToast('Sem conexão — salvo só neste aparelho'); atualizarPixCheckout(); return; }
-  try { await ref.set(configLoja); atualizarPixCheckout(); showToast('Configurações salvas! 👍'); }
-  catch(e){ showToast('Não consegui salvar na nuvem. Tenta de novo.'); }
+  if (!ref) { if (!automatico) showToast('Sem conexão — salvo só neste aparelho'); atualizarPixCheckout(); return; }
+  try { await ref.set(configLoja); atualizarPixCheckout(); if (!automatico) showToast('Configurações salvas! 👍'); }
+  catch(e){ if (!automatico) showToast('Não consegui salvar na nuvem. Tenta de novo.'); }
 }
+
+// ---------- AUTO-SALVAR CONFIG ----------
+// A Config vai sozinha para os outros aparelhos ~2s depois da última
+// edição (o botão "Salvar configurações" continua existindo). O listener
+// é delegado no container da aba, então sobrevive aos re-renders do
+// formulário (roteamento e financeiro são redesenhados a cada mudança).
+let _timerAutoConfig = null;
+function agendarAutoSalvarConfig(){
+  if (_timerAutoConfig) clearTimeout(_timerAutoConfig);
+  _timerAutoConfig = setTimeout(() => { salvarConfigLoja(true).catch(()=>{}); }, 2000);
+}
+(function(){ const w = document.getElementById('adminConfigWrap'); if (w) { w.addEventListener('input', agendarAutoSalvarConfig); w.addEventListener('change', agendarAutoSalvarConfig); } })();
 
 // ---------- PIX NO CHECKOUT ----------
 function textoPagamento(v){ return v === 'pix' ? 'Pix' : v === 'dinheiro' ? 'Dinheiro' : 'no local'; }
@@ -4730,6 +4818,7 @@ iniciarEscutaMesas();
 lerParametrosUrl();
 carregarCardapioFirebase();
 carregarConfigLoja();
+carregarVirada();
 carregarEquipe();
 try { const _lic = JSON.parse(localStorage.getItem('camisa11mario_licenca') || 'null'); if (_lic) licenca = { inicio: _lic.inicio || null, pagoAte: _lic.pagoAte || null, senha: _lic.senha || '' }; } catch(e){}
 carregarLicenca();
