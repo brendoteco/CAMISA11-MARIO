@@ -2402,7 +2402,14 @@ const PRINTER_CHAR_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
 let printerDevice = null, printerCharacteristic = null;
 let printerConnecting = null, printerForceChooser = false, printerResetting = false;
 function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
-function semAcento(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function semAcento(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[—–]/g, '-')
+  .replace(/[‘’]/g, "'")
+  .replace(/[“”]/g, '"')
+  .replace(/[…]/g, '...')
+  .replace(/[•]/g, '-')
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+  .replace(/[^\x00-\x7F]/g, '?'); }
 function printerLinkAlive(){ return !!(printerDevice && printerCharacteristic && printerDevice.gatt && printerDevice.gatt.connected); }
 function atualizarPrinterUI(){
   const label = document.getElementById('printerLabel');
@@ -2503,7 +2510,7 @@ function textoComanda(p){
   if (p.obs) t += 'Obs: ' + semAcento(p.obs) + '\n';
   if (p.endereco) t += 'End: ' + semAcento(p.endereco) + '\n';
   t += (p.data || '') + ' ' + (p.hora || '') + '\n';
-  t += '\n\n\n' + '\x1D\x56\x00';
+  t += '\n\n' + '\x1D\x56\x00';
   return t;
 }
 async function imprimirPedido(p, automatico){
@@ -4067,7 +4074,7 @@ function textoComandaRota(p, destino){
     if (p.endereco) t += 'End: ' + semAcento(p.endereco) + '\n';
   }
   t += (p.data || '') + ' ' + (p.hora || '') + '\n';
-  t += '\n\n\n' + '\x1D\x56\x00';
+  t += '\n\n' + '\x1D\x56\x00';
   return t;
 }
 async function imprimirRota(p, destino, automatico){
@@ -4091,7 +4098,7 @@ async function imprimirTodasRotas(p){
 async function testarImpressoraRota(destino){
   if (!(await garantirImpressoraRota(destino))) { showToast('Conecte a impressora primeiro!'); return; }
   const rotulo = DESTINOS_IMPRESSORA.find(d => d.id === destino).nome;
-  const t = '\x1B\x40' + '\x1B\x61\x01' + '\x1B\x45\x01' + 'TESTE - ' + semAcento(rotulo).toUpperCase() + '\n' + '\x1B\x45\x00' + '\x1B\x61\x00' + '\n\n\n' + '\x1D\x56\x00';
+  const t = '\x1B\x40' + '\x1B\x61\x01' + '\x1B\x45\x01' + 'TESTE - ' + semAcento(rotulo).toUpperCase() + '\n' + '\x1B\x45\x00' + '\x1B\x61\x00' + '\n\n' + '\x1D\x56\x00';
   try { await enviarParaImpressoraRota(t, destino); showToast('Teste enviado!'); } catch(e){ showToast('Falha ao imprimir o teste.'); }
 }
 function renderImpressorasConfig(){
