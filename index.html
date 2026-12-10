@@ -4308,14 +4308,11 @@ function renderParteView(papel){
   const mapaProntos = papel === 'cozinha' ? 'cozinhaProntoItens' : 'churrasqueiroProntoItens';
   pendentesEntrega.forEach(p => { const m = p[mapaProntos] || {}; Object.keys(m).forEach(nm => { totaisProntos[nm] = (totaisProntos[nm] || 0) + (Number(m[nm]) || 0); }); });
   const linhasResumoTipos = Object.keys(totaisTipos).sort().map(nm => {
-    if (papel === 'churrasqueiro') {
-      const prontos = totaisProntos[nm] || 0;
-      const faltam = totaisTipos[nm] - prontos;
-      let linha = '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + faltam + ' para fazer (de ' + totaisTipos[nm] + ')</b></div>';
-      if (prontos > 0) linha += '<div class="resumo-linha garcom-aguardando"><span>🔴 Garçom ainda não pegou:</span><b>' + prontos + '</b></div>';
-      return linha;
-    }
-    return '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + totaisTipos[nm] + (totaisProntos[nm] ? ' (' + totaisProntos[nm] + ' prontos)' : '') + '</b></div>';
+    const prontos = totaisProntos[nm] || 0;
+    const faltam = totaisTipos[nm] - prontos;
+    let linha = '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + faltam + ' para fazer (de ' + totaisTipos[nm] + ')</b></div>';
+    if (prontos > 0) linha += '<div class="resumo-linha garcom-aguardando"><span>🔴 Garçom ainda não pegou:</span><b>' + prontos + '</b></div>';
+    return linha;
   }).join('');
   const resumoTiposHtml = linhasResumoTipos ? '<div class="resumo-tipos"><div class="resumo-titulo">' + (papel === 'cozinha' ? '🍲 Marmitas para entregar' : '🥩 Espetinhos para entregar') + '</div>' + linhasResumoTipos + '</div>' : '';
   const ehCozinha = papel === 'cozinha';
