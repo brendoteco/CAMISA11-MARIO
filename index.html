@@ -524,6 +524,8 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 .cfg-row{display:flex;gap:8px;margin-bottom:8px;}
 .cfg-row input,.cfg-row select,.cfg-row textarea{flex:1;background:var(--surface-2);border:1px solid var(--line);color:var(--cream);padding:10px 12px;border-radius:10px;font-size:13.5px;font-family:'Inter';outline:none;min-width:0;}
 .cfg-row input[type="number"]{max-width:110px;flex:0 0 110px;}
+.cfg-row.cfg-row-preco input[type="number"]{max-width:none;flex:1 1 0;}
+.cfg-row textarea.cfg-nome{resize:none;overflow:hidden;line-height:1.35;}
 .cfg-foto-prev{width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--ember);}
 
 
@@ -3698,6 +3700,10 @@ function carregarCardapioFirebase(){
   });
 }
 
+function ajustarAlturaNome(el){
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
 function renderConfigCardapio(){
   const wrap = document.getElementById('adminCardapio');
   if (!wrap) return;
@@ -3709,9 +3715,11 @@ function renderConfigCardapio(){
       html += '<div class="cfg-item' + (itemAtivo(item) ? '' : ' inativo') + '">' +
         '<div class="cfg-row">' +
           (item.foto ? '<img class="cfg-foto-prev" src="' + escapeHtml(item.foto) + '" alt="">' : '<div class="cfg-foto-prev"><i class="fa-solid fa-fire-flame-curved"></i></div>') +
-          '<input type="text" value="' + escapeHtml(item.nome) + '" placeholder="Nome do item" data-campo="nome" data-id="' + item.id + '">' +
-          '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + item.preco + '" data-campo="preco" data-id="' + item.id + '">' +
-          '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (item.custo || 0) + '" placeholder="Custo" title="Custo para fazer este item (entra no lucro)" data-campo="custo" data-id="' + item.id + '">' +
+          '<textarea rows="1" class="cfg-nome" placeholder="Nome do item" data-campo="nome" data-id="' + item.id + '">' + escapeHtml(item.nome) + '</textarea>' +
+        '</div>' +
+        '<div class="cfg-row cfg-row-preco">' +
+          '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + item.preco + '" placeholder="Preço (R$)" data-campo="preco" data-id="' + item.id + '">' +
+          '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (item.custo || 0) + '" placeholder="Custo (R$)" title="Custo para fazer este item (entra no lucro)" data-campo="custo" data-id="' + item.id + '">' +
         '</div>' +
         '<div class="cfg-row"><input type="text" value="' + escapeHtml(item.desc || '') + '" placeholder="Descrição (opcional)" data-campo="desc" data-id="' + item.id + '">' +
         '<select data-campo="categoria" data-id="' + item.id + '">' + CATEGORIAS.map(c => '<option value="' + c.id + '"' + (c.id === item.categoria ? ' selected' : '') + '>' + c.nome + '</option>').join('') + '</select></div>' +
@@ -3724,6 +3732,7 @@ function renderConfigCardapio(){
     html += '</div>';
   });
   wrap.innerHTML = html;
+  wrap.querySelectorAll('textarea[data-campo="nome"]').forEach(ajustarAlturaNome);
   wrap.querySelectorAll('[data-campo]').forEach(el => el.addEventListener('input', () => {
     const id = Number(el.dataset.id);
     const item = CARDAPIO.find(i => i.id === id);
@@ -3732,6 +3741,7 @@ function renderConfigCardapio(){
     if (campo === 'preco') item.preco = parseFloat(String(el.value).replace(',', '.')) || 0;
     else if (campo === 'custo') item.custo = parseFloat(String(el.value).replace(',', '.')) || 0;
     else item[campo] = el.value;
+    if (campo === 'nome') ajustarAlturaNome(el);
     cardapioSujo = true;
   }));
 }
