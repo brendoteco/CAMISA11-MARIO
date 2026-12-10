@@ -795,16 +795,21 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
         <input id="cfgPixNome" type="text" placeholder="Ex: Bruno — Camisa 11" autocomplete="off">
       </div>
       <div class="field">
-        <label>WhatsApp do churrasqueiro (só espetinhos)</label>
+        <label>WhatsApp do churrasqueiro (itens da churrasqueira)</label>
         <input id="cfgWaChurrasqueiro" type="tel" placeholder="Ex: 61999999999" autocomplete="off">
       </div>
       <div class="field">
-        <label>WhatsApp da cozinha (só marmitas)</label>
+        <label>WhatsApp da cozinha (itens da cozinha)</label>
         <input id="cfgWaCozinha" type="tel" placeholder="Ex: 61999999999" autocomplete="off">
       </div>
       <div class="field">
         <label>WhatsApp do caixa (comanda completa)</label>
         <input id="cfgWaCaixa" type="tel" placeholder="Ex: 61999999999" autocomplete="off">
+      </div>
+      <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
+        <div class="rota-label">🧭 Para quem vai cada tipo</div>
+        <div id="cfgRoteamento"></div>
+        <p style="color:var(--ash);font-size:12px;line-height:1.5;">Caipirinha e caipiroska vão sempre para a cozinha, mesmo que Bebidas esteja configurada para outro destino. O caixa continua recebendo o pedido completo.</p>
       </div>
       <div id="assinaturaAdminBox" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
         <div class="rota-label">🔑 Assinatura — 2 meses grátis + R$ 199/mês</div>
@@ -820,7 +825,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
       <div id="cfgEquipe"></div>
       <div class="rota-label">Impressoras Bluetooth — uma para cada lugar</div>
       <div id="cfgImpressoras"></div>
-      <p style="color:var(--ash);font-size:12px;line-height:1.5;">Cada impressora imprime só a parte dela: a do churrasqueiro só os espetinhos, a da cozinha só as marmitas (com as observações), e a do caixa a comanda completa. Conecte as 3 no mesmo celular do admin. Se uma não estiver conectada, aquela parte só não imprime — o pedido continua aparecendo no painel.</p>
+      <p style="color:var(--ash);font-size:12px;line-height:1.5;">Cada impressora imprime só a parte dela: a do churrasqueiro só os itens da churrasqueira, a da cozinha só os itens da cozinha (com as observações), e a do caixa a comanda completa. Conecte as 3 no mesmo celular do admin. Se uma não estiver conectada, aquela parte só não imprime — o pedido continua aparecendo no painel.</p>
       <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
         <div class="rota-label">💰 Financeiro — custos fixos (mensal)</div>
         <div class="field">
@@ -2094,6 +2099,7 @@ function statusPartesAdmin(p){
     else if (p.churrasqueiroViu) linhas.push('🥩 Espetinho: 👀 o churrasqueiro já viu — aguardando preparo');
     else linhas.push('🥩 Espetinho: ⏳ aguardando o churrasqueiro ver');
   }
+  if (partes.garcom.length) linhas.push('🤝 Para o garçom buscar: ' + partes.garcom.map(i => i.qtd + 'x ' + escapeHtml(i.nome)).join(', '));
   if (p.status === 'entregue') linhas.push('🤝 Entrega: ✅ entregue por <b>' + escapeHtml(p.entreguePor || p.garcom || '') + '</b>');
   else if (p.garcom) linhas.push('🤝 Entrega: com o garçom <b>' + escapeHtml(p.garcom) + '</b>');
   else linhas.push('🤝 Entrega: ⏳ aguardando o garçom');
@@ -2262,7 +2268,8 @@ function renderAdmin(){
     return;
   }
   lista.innerHTML = visiveis.map(p => {
-    const itensHtml = (p.itens || []).map(i => '<div>' + i.qtd + 'x ' + escapeHtml(i.nome) + ' — ' + formatMoney(i.preco * i.qtd) + '</div>').join('');
+    const partesAdm = dividirPedido(p); const garcomSetAdm = new Set(partesAdm.garcom);
+    const itensHtml = (p.itens || []).map(i => '<div>' + i.qtd + 'x ' + escapeHtml(i.nome) + (garcomSetAdm.has(i) ? ' <b style="color:#16a34a;">🤝 p/ buscar</b>' : '') + ' — ' + formatMoney(i.preco * i.qtd) + '</div>').join('');
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
     return '<div class="pedido-card ' + (p.status === 'novo' ? 'novo' : '') + '" data-key="' + p._key + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">Pedido #' + (p.num || '') + ' · ' + tipoTxt + '</div>' +
@@ -3003,11 +3010,18 @@ function espetosProntos(p){
   if (p.churrasqueiroProntoItens) return partes.espetos.every(i => (Number(p.churrasqueiroProntoItens[String(i.nome || '').trim()]) || 0) >= (Number(i.qtd) || 0));
   return !!p.churrasqueiroPronto;
 }
+function detalhesGarcom(p){
+  const partes = dividirPedido(p);
+  if (!partes.garcom.length) return '';
+  const por = {};
+  partes.garcom.forEach(i => { const nm = String(i.nome || '').trim(); if (nm) por[nm] = (por[nm] || 0) + (Number(i.qtd) || 0); });
+  return Object.keys(por).sort().map(nm => por[nm] + 'x ' + nm).join(', ');
+}
 function renderAlertaProntoGarcom(){
   const box = document.getElementById('alertaProntoGarcom');
   if (!box) return;
   const hoje = hojeStr();
-  const prontos = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue' && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p)));
+  const prontos = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue' && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p) || (detalhesGarcom(p) && marmitasProntas(p) && espetosProntos(p))));
   prontos.sort((a,b) => (a.ts || 0) - (b.ts || 0));
   if (!prontos.length) { box.innerHTML = ''; return; }
   box.innerHTML = prontos.map((p, idx) => {
@@ -3015,11 +3029,13 @@ function renderAlertaProntoGarcom(){
     const marmitaPronta = !!detMarmitas;
     const espetoPronto = !!detalhesEspetosProntos(p);
     const tudoPronto = marmitasProntas(p) && espetosProntos(p);
+    const detGarcom = detalhesGarcom(p);
     const detalhes = [];
     if (espetoPronto) detalhes.push('<span class="pronto-churrasco">🥩 ' + escapeHtml(detalhesEspetosProntos(p)) + '</span>');
     if (marmitaPronta) detalhes.push('<span class="pronto-cozinha">🍲 ' + escapeHtml(detMarmitas) + '</span>');
+    if (detGarcom) detalhes.push('<span style="color:#16a34a;font-weight:700;">🤝 ' + escapeHtml(detGarcom) + '</span>');
     const onde = p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada';
-    const titulo = tudoPronto ? 'Pedido pronto! Venha buscar a marmita e o churrasco' : 'Pronto para buscar';
+    const titulo = tudoPronto ? (detGarcom && !marmitaPronta && !espetoPronto ? 'Pedido pronto! Venha buscar os itens do garçom' : 'Pedido pronto! Venha buscar a marmita e o churrasco') : 'Pronto para buscar';
     const ordem = idx + 1;
     const ehPrimeiro = idx === 0;
     return '<button class="alerta-novo-pedido pisca-verde" style="margin-bottom:8px;' + (ehPrimeiro ? 'font-size:17px;padding:14px 12px;' : '') + '" onclick="verPedidoProntoGarcom(\'' + p._key + '\')"><span style="font-size:' + (ehPrimeiro ? '32' : '20') + 'px;font-weight:900;margin-right:8px;">' + ordem + '</span>🍖 ' + onde + ' · Pedido #' + (p.num || '') + ' — ' + titulo + '<br><span style="font-size:12px;font-weight:600;">' + detalhes.join(' · ') + '</span></button>';
@@ -3796,7 +3812,16 @@ function restaurarCardapioPadrao(){
 // ==========================================
 
 // ---------- CONFIG DA LOJA (Pix + 3 WhatsApp) ----------
-let configLoja = { pixChave: '', pixNome: '', waChurrasqueiro: '', waCozinha: '', waCaixa: '', finAluguel: 0, finSalarios: [], finDespesas: [] };
+let configLoja = { pixChave: '', pixNome: '', waChurrasqueiro: '', waCozinha: '', waCaixa: '', finAluguel: 0, finSalarios: [], finDespesas: [], roteamento: { tradicionais: 'churrasqueiro', especiais: 'churrasqueiro', jantinhas: 'cozinha', bebidas: 'garcom' } };
+// ---------- ROTEAMENTO POR CATEGORIA ----------
+// O admin escolhe em Config para quem vai cada tipo de produto: cozinha,
+// churrasqueiro ou garçom. Sem config salva, valem estes padrões.
+const ROTEAMENTO_PADRAO = { tradicionais: 'churrasqueiro', especiais: 'churrasqueiro', jantinhas: 'cozinha', bebidas: 'garcom' };
+const ROTULO_DESTINO = { cozinha: '🍲 Cozinha', churrasqueiro: '🥩 Churrasqueiro', garcom: '🤝 Garçom' };
+function roteamentoCat(cat){
+  const r = (configLoja && configLoja.roteamento) || {};
+  return r[cat] || ROTEAMENTO_PADRAO[cat] || 'garcom';
+}
 let fbConfigRef = null;
 try { const salvo = JSON.parse(localStorage.getItem('camisa11mario_config') || 'null'); if (salvo) configLoja = { ...configLoja, ...salvo }; } catch(e){}
 function getConfigRef(){
@@ -3832,13 +3857,26 @@ function renderConfigLoja(){
   g('cfgWaCozinha').value = (id => id in digitado ? digitado[id] : (configLoja.waCozinha || ''))('cfgWaCozinha');
   g('cfgWaCaixa').value = (id => id in digitado ? digitado[id] : (configLoja.waCaixa || ''))('cfgWaCaixa');
   if (foco && foco in digitado) { const el = g(foco); if (el) { el.focus(); if (pos !== null) { try { el.setSelectionRange(pos, pos); } catch(e){} } } }
+  const rotBox = g('cfgRoteamento');
+  if (rotBox) {
+    const rotDigitado = {};
+    rotBox.querySelectorAll('[data-roteamento-cat]').forEach(s2 => { rotDigitado[s2.dataset.roteamentoCat] = s2.value; });
+    rotBox.innerHTML = CATEGORIAS.map(c => {
+      const dest = rotDigitado[c.id] || roteamentoCat(c.id);
+      return '<div class="field"><label>' + c.nome + '</label><select data-roteamento-cat="' + c.id + '">' +
+        ['cozinha', 'churrasqueiro', 'garcom'].map(d => '<option value="' + d + '"' + (d === dest ? ' selected' : '') + '>' + ROTULO_DESTINO[d] + '</option>').join('') +
+        '</select></div>';
+    }).join('');
+  }
   renderFinConfig();
   renderImpressorasConfig();
 }
 async function salvarConfigLoja(){
   const g = id => (document.getElementById(id).value || '').trim();
   const finAluguel = parseFloat(String((document.getElementById('cfgFinAluguel') || {}).value || '0').replace(',', '.')) || 0;
-  configLoja = { pixChave: g('cfgPixChave'), pixNome: g('cfgPixNome'), waChurrasqueiro: g('cfgWaChurrasqueiro'), waCozinha: g('cfgWaCozinha'), waCaixa: g('cfgWaCaixa'), finAluguel, finSalarios: configLoja.finSalarios || [], finDespesas: configLoja.finDespesas || [] };
+  const roteamentoSel = {};
+  document.querySelectorAll('[data-roteamento-cat]').forEach(s2 => { if (s2.value) roteamentoSel[s2.dataset.roteamentoCat] = s2.value; });
+  configLoja = { pixChave: g('cfgPixChave'), pixNome: g('cfgPixNome'), waChurrasqueiro: g('cfgWaChurrasqueiro'), waCozinha: g('cfgWaCozinha'), waCaixa: g('cfgWaCaixa'), finAluguel, finSalarios: configLoja.finSalarios || [], finDespesas: configLoja.finDespesas || [], roteamento: Object.keys(roteamentoSel).length ? Object.assign({}, ROTEAMENTO_PADRAO, roteamentoSel) : (configLoja.roteamento || ROTEAMENTO_PADRAO) };
   try { localStorage.setItem('camisa11mario_config', JSON.stringify(configLoja)); } catch(e){}
   const ref = getConfigRef();
   if (!ref) { showToast('Sem conexão — salvo só neste aparelho'); atualizarPixCheckout(); return; }
@@ -3885,27 +3923,35 @@ function categoriaDoItemPedido(i){
   return achado ? achado.categoria : '';
 }
 function dividirPedido(p){
-  const espetos = [], marmitas = [], outros = [];
+  const espetos = [], marmitas = [], garcom = [], outros = [];
   (p.itens || []).forEach(i => {
     const cat = categoriaDoItemPedido(i);
-    // Drinks que precisam de preparo (caipirinha, caipiroska) vão para a cozinha.
     const nomeLower = String(i.nome || '').toLowerCase();
-    const ehDrinkPreparo = cat === 'bebidas' && (nomeLower.includes('caipirinha') || nomeLower.includes('caipiroska'));
-    if (cat === 'tradicionais' || cat === 'especiais') espetos.push(i);
-    else if (cat === 'jantinhas' || ehDrinkPreparo) {
-      marmitas.push(i);
-      if (cat === 'jantinhas') {
-        const mEspeto = String(i.nome || '').match(/\(espetinho:\s*(.*?)\)/);
-        if (mEspeto) {
-          const nomeEspeto = mEspeto[1].trim();
-          const espetoCard = CARDAPIO.find(c => c.nome === nomeEspeto);
-          espetos.push({ nome: nomeEspeto, qtd: i.qtd, preco: espetoCard ? espetoCard.preco : 0, baseId: espetoCard ? espetoCard.id : i.baseId, cat: 'tradicionais', deJantinha: true });
-        }
+    // Caipirinha e caipiroska vão SEMPRE para a cozinha (regra do Bruno),
+    // qualquer que seja o destino configurado de Bebidas.
+    const ehDrinkPreparo = cat === 'bebidas' && (nomeLower.includes('caipirinha') || nomeLower.includes('caipirosca') || nomeLower.includes('caipiroska'));
+    if (ehDrinkPreparo) { marmitas.push(i); return; }
+    if (!cat) { outros.push(i); return; }
+    // O espeto escolhido dentro da jantinha vira item próprio e é roteado
+    // pelo destino de Tradicionais, não pelo da jantinha.
+    if (cat === 'jantinhas') {
+      const mEspeto = String(i.nome || '').match(/\(espetinho:\s*(.*?)\)/);
+      if (mEspeto) {
+        const nomeEspeto = mEspeto[1].trim();
+        const espetoCard = CARDAPIO.find(c => c.nome === nomeEspeto);
+        const esp = { nome: nomeEspeto, qtd: i.qtd, preco: espetoCard ? espetoCard.preco : 0, baseId: espetoCard ? espetoCard.id : i.baseId, cat: 'tradicionais', deJantinha: true };
+        const destEsp = roteamentoCat('tradicionais');
+        if (destEsp === 'churrasqueiro') espetos.push(esp);
+        else if (destEsp === 'cozinha') marmitas.push(esp);
+        else garcom.push(esp);
       }
     }
-    else outros.push(i);
+    const dest = roteamentoCat(cat);
+    if (dest === 'churrasqueiro') espetos.push(i);
+    else if (dest === 'cozinha') marmitas.push(i);
+    else garcom.push(i);
   });
-  return { espetos, marmitas, outros };
+  return { espetos, marmitas, garcom, outros };
 }
 const VERDE = '<span style="color:#16a34a;font-weight:700;font-size:15px">';
 const VERMELHO = '" style="color:#dc2626;font-weight:700;font-size:15px">';
@@ -3927,7 +3973,7 @@ setInterval(atualizarTemposEspera, 1000);
 
 // ---------- WHATSAPP POR DESTINO ----------
 function textoRotaWhats(p, destino){
-  const rotulo = destino === 'churrasqueiro' ? 'CHURRASQUEIRO — ESPETINHOS' : destino === 'cozinha' ? 'COZINHA — MARMITAS' : 'CAIXA — COMANDA COMPLETA';
+  const rotulo = destino === 'churrasqueiro' ? 'CHURRASQUEIRO' : destino === 'cozinha' ? 'COZINHA' : 'CAIXA — COMANDA COMPLETA';
   const L = [];
   L.push('🔥 *CAMISA 11 — ' + rotulo + '*');
   L.push('Pedido #' + (p.num || '') + ' · ' + (p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada') + ' · ' + (p.nome || ''));
@@ -4412,7 +4458,9 @@ function renderGarcom(){
   if (abaGarcom === 'mesas') { renderMesasGarcom(lista, hoje); return; }
   if (!deHoje.length) { lista.innerHTML = '<div class="admin-empty">Nenhum pedido hoje ainda.<br>Quando chegar um pedido, ele aparece aqui.</div>'; return; }
   lista.innerHTML = deHoje.map(p => {
-    const itensHtml = (p.itens || []).map(i => '<div>' + i.qtd + 'x ' + escapeHtml(i.nome) + '</div>').join('');
+    const partesGarcom = dividirPedido(p);
+    const garcomSet = new Set(partesGarcom.garcom);
+    const itensHtml = (p.itens || []).map(i => '<div>' + i.qtd + 'x ' + escapeHtml(i.nome) + (garcomSet.has(i) ? ' <b style="color:#16a34a;">🤝 p/ buscar</b>' : '') + '</div>').join('');
     const mesaAberta = p.tipo === 'mesa' && !(mesasState[String(p.mesa)] && mesasState[String(p.mesa)].fechada);
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') + (mesaAberta ? ' 🟢' : '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
     const entregue = p.status === 'entregue';
@@ -4429,7 +4477,7 @@ function renderGarcom(){
       (!entregue && p.garcom ? '<div class="pedido-obs">🤝 Com o garçom <b>' + escapeHtml(p.garcom) + '</b></div>' : '') +
       (!entregue && detalhesMarmitasProntas(p) ? '<div class="pedido-obs pronto-cozinha">🍲 Marmitas prontas: ' + escapeHtml(detalhesMarmitasProntas(p)) + (p.cozinhaPor ? ' — feitas por <b>' + escapeHtml(p.cozinhaPor) + '</b>' : '') + '</div>' : '') +
       (!entregue && detalhesEspetosProntos(p) ? '<div class="pedido-obs pronto-churrasco">🥩 Espetinhos prontos: ' + escapeHtml(detalhesEspetosProntos(p)) + (p.churrasqueiroPor ? ' — feitos por <b>' + escapeHtml(p.churrasqueiroPor) + '</b>' : '') + '</div>' : '') +
-      (!entregue && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p)) && marmitasProntas(p) && espetosProntos(p) ? '<div class="pedido-obs pronto-completo">✅ Pedido completo — pode buscar</div>' : '') +
+      (!entregue && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p) || partesGarcom.garcom.length) && marmitasProntas(p) && espetosProntos(p) ? '<div class="pedido-obs pronto-completo">✅ Pedido completo — pode buscar</div>' : '') +
       '<div class="pedido-acoes">' +
       (!entregue && !comOutro ? '<button class="btn-mini primary" onclick="aceitarPedidoGarcom(\'' + p._key + '\')">Deixa comigo</button>' : '') +
       (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">Entreguei</button>' : '') +
@@ -4487,8 +4535,8 @@ function renderParteView(papel){
   }
   document.getElementById('garcomStatAbertos').textContent = deHoje.filter(p => !p[prontoCampo]).length;
   document.getElementById('garcomStatEntregues').textContent = deHoje.filter(p => p[prontoCampo]).length;
-  if (!deHoje.length) { lista.innerHTML = '<div class="admin-empty">Nenhum pedido com ' + (papel === 'cozinha' ? 'marmita' : 'espetinho') + ' hoje ainda.<br>Quando chegar um, ele aparece aqui.</div>'; return; }
-  const dicaFiltroParte = papel === 'cozinha' ? 'Mostrando só as marmitas (jantinhas) — os espetinhos avulsos são feitos pelo churrasqueiro.' : 'Mostrando só os espetinhos — as jantinhas (marmitas) são feitas pela cozinha.';
+  if (!deHoje.length) { lista.innerHTML = '<div class="admin-empty">Nenhum pedido para a ' + (papel === 'cozinha' ? 'cozinha' : 'churrasqueira') + ' hoje ainda.<br>Quando chegar um, ele aparece aqui.</div>'; return; }
+  const dicaFiltroParte = papel === 'cozinha' ? 'Mostrando só os itens da cozinha — o resto vai para o churrasqueiro ou para o garçom.' : 'Mostrando só os itens da churrasqueira — o resto vai para a cozinha ou para o garçom.';
   const pendentesEntrega = deHoje.filter(p => p.status !== 'entregue');
   const totaisTipos = {};
   pendentesEntrega.forEach(p => { dividirPedido(p)[campoItens].forEach(i => { const nm = String(i.nome || '').trim(); if (nm) totaisTipos[nm] = (totaisTipos[nm] || 0) + (Number(i.qtd) || 0); }); });
@@ -4502,7 +4550,7 @@ function renderParteView(papel){
     if (prontos > 0) linha += '<div class="resumo-linha garcom-aguardando"><span>🔴 Garçom ainda não pegou:</span><b>' + prontos + '</b></div>';
     return linha;
   }).join('');
-  const resumoTiposHtml = linhasResumoTipos ? '<div class="resumo-tipos"><div class="resumo-titulo">' + (papel === 'cozinha' ? '🍲 Marmitas para entregar' : '🥩 Espetinhos para entregar') + '</div>' + linhasResumoTipos + '</div>' : '';
+  const resumoTiposHtml = linhasResumoTipos ? '<div class="resumo-tipos"><div class="resumo-titulo">' + (papel === 'cozinha' ? '🍲 Itens da cozinha para entregar' : '🥩 Itens da churrasqueira para entregar') + '</div>' + linhasResumoTipos + '</div>' : '';
   const ehCozinha = papel === 'cozinha';
   const registroProntosHtml = linhasResumoTipos ? '<div class="resumo-tipos"><div class="resumo-titulo">' + (ehCozinha ? '✅ Registrar prontas — vai para as mesas que pediram primeiro' : '✅ Registrar prontos — vai para as mesas que pediram primeiro') + '</div>' + Object.keys(totaisTipos).sort().map(nm => '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><span><input type="number" min="0" max="' + (totaisTipos[nm] - (totaisProntos[nm] || 0)) + '" value="' + ((ehCozinha ? prontaQtdDigitadoCozinha[nm] : prontoQtdDigitado[nm]) || 0) + '" data-' + (ehCozinha ? 'marmita-pronta' : 'espeto-pronto') + '="' + escapeHtml(nm) + '" oninput="' + (ehCozinha ? 'salvarQtdProntaCozinha' : 'salvarQtdPronto') + '(this)" style="width:64px;text-align:center;padding:4px;border-radius:6px;border:1px solid var(--line);"> <small>/' + (totaisTipos[nm] - (totaisProntos[nm] || 0)) + '</small></span></div>').join('') + '<button class="btn-mini green" style="width:100%;margin-top:8px;" onclick="' + (ehCozinha ? 'registrarProntasCozinha' : 'registrarProntos') + '()">' + (ehCozinha ? '✅ Registrar prontas' : '✅ Registrar prontos') + '</button></div>' : '';
   lista.innerHTML = resumoTiposHtml + registroProntosHtml + '<div class="admin-empty" style="margin-bottom:10px;">' + dicaFiltroParte + '</div>' + deHoje.map(p => {
