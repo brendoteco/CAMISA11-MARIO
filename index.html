@@ -857,6 +857,11 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
         <button class="btn-mini" onclick="adicionarFinDespesa()" style="width:100%;">+ Adicionar despesa</button>
         <p style="color:var(--ash);font-size:12px;line-height:1.5;margin-top:10px;">O custo de cada produto (para calcular o lucro) é editado na aba <b>Cardápio</b>, no campo "Custo" de cada item. Toque em <b>Salvar configurações</b> no topo para gravar.</p>
       </div>
+      <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
+        <div class="rota-label">🔄 Reiniciar o dia</div>
+        <p style="color:var(--ash);font-size:12px;line-height:1.5;">Apaga os pedidos de hoje e fecha as mesas abertas. Use no fim do dia ou para limpar testes. O cardápio, a Config, a equipe e o histórico de outros dias NÃO são apagados.</p>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#e5484d,#b91c1c);" onclick="reiniciarDia()">🔄 Reiniciar todos os pedidos</button>
+      </div>
     </div>
 
 
@@ -1981,6 +1986,10 @@ function iniciarEscutaAdmin(){
       }
     }
   });
+  fbRef.on('child_removed', snap => {
+    const i = pedidosAdmin.findIndex(x => x._key === snap.key);
+    if (i >= 0) { pedidosAdmin.splice(i, 1); renderAdmin(); if (papelAtivo) renderEquipe(); }
+  });
   fbRef.orderByChild('ts').limitToLast(500).once('value', () => { fbCargaInicial = true; });
 }
 
@@ -2798,6 +2807,37 @@ async function encerrarVirada(){
   registrarDecisaoVirada('encerrar');
   showToast('Pedidos encerrados 👍');
   renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe(); renderAlertaVirada();
+}
+
+// ---------- REINICIAR O DIA (só admin, aba Config) ----------
+// Apaga os pedidos de hoje (os que aparecem nas listas de hoje:
+// p.data === hoje OU pedido ainda aberto) e fecha as mesas
+// abertas, para o dia recomeçar zerado. NÃO apaga: cardápio,
+// Config, equipe, senha do admin, licença/assinatura, pedidos
+// de outros dias nem o histórico de outros dias. O Financeiro
+// de hoje some junto porque é calculado dos pedidos de hoje.
+async function reiniciarDia(){
+  const hoje = hojeStr();
+  const alvos = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje));
+  const mesasAbertas = Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && !m.fechada; }).sort((a,b) => Number(a) - Number(b));
+  const ok = await pedirConfirmacao('Reiniciar o dia?', 'Vão ser apagados ' + alvos.length + ' pedido' + (alvos.length === 1 ? '' : 's') + ' de hoje e fechadas ' + mesasAbertas.length + ' mesa' + (mesasAbertas.length === 1 ? '' : 's') + ' aberta' + (mesasAbertas.length === 1 ? '' : 's') + '. O cardápio, a Config, a equipe e o histórico de outros dias NÃO são apagados.', 'Sim, reiniciar o dia');
+  if (!ok) return;
+  try {
+    if (initFirebase()) {
+      for (const p of alvos) { try { await fbRef.child(p._key).remove(); } catch(e){} }
+      const refMesas = getMesasRef();
+      if (refMesas) for (const n of mesasAbertas) { try { await refMesas.child(n).set({ data: hoje, fechada: true, fechadaEm: Date.now() }); } catch(e){} }
+      const refVirada = (typeof viradaRef !== 'undefined' && viradaRef) || viradaRefGet();
+      if (refVirada) { try { await refVirada.child(chaveDiaVirada()).remove(); } catch(e){} }
+    }
+  } catch(e){}
+  // Atualização local imediata (o child_removed também sincroniza).
+  const chavesAlvo = new Set(alvos.map(p => p._key));
+  pedidosAdmin = pedidosAdmin.filter(p => !chavesAlvo.has(p._key));
+  mesasAbertas.forEach(n => { if (mesasState[n]) mesasState[n] = { data: hoje, fechada: true, fechadaEm: Date.now() }; });
+  viradaDecisaoHoje = null; _viradaMostrada = '';
+  showToast('Pedidos de hoje apagados — dia reiniciado 👍');
+  renderAdmin(); renderMesasAdmin(); if (papelAtivo) renderEquipe(); renderAlertaVirada(); atualizarVistasCliente();
 }
 setInterval(() => { try { verificarViradaAdmin(); } catch(e){} }, 30000);
 
