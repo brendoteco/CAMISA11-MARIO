@@ -328,6 +328,9 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 .pag-pessoa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:var(--surface);}
 .pag-pessoa.sel{border-color:var(--ember);background:rgba(255,90,31,.08);}
 .pag-pessoa.pago{opacity:.65;cursor:default;}
+.selo-pago{display:inline-block;background:#16a34a;color:#fff;font-weight:800;font-size:12px;border-radius:20px;padding:4px 10px;}
+.selo-nao-pago{display:inline-block;background:#dc2626;color:#fff;font-weight:800;font-size:12px;border-radius:20px;padding:4px 10px;border:none;}
+button.selo-nao-pago{cursor:pointer;}
 .whatsapp-float{
   position:fixed;right:16px;bottom:90px;z-index:45;
   width:52px;height:52px;border-radius:100px;
@@ -3071,6 +3074,12 @@ function renderMinhaConta(){
   footer.style.display = 'block';
 }
 // ---------- PEDIDO DA MESA (render ao vivo a partir de pedidosCliente) ----------
+// Faixa de mesa encerrada para o cliente (reutilizada no "Pedido da Mesa").
+function bannerMesaEncerrada(mv){
+  let txt = '✅ Mesa encerrada';
+  if (mv && mv.pago) { txt += ' — conta paga'; if (metodosPagos(mv)) txt += ' via ' + metodosPagos(mv); if (mv.pagoPor) txt += ' · recebido por ' + escapeHtml(mv.pagoPor); }
+  return '<div style="margin:0 0 12px;font-size:16px;font-weight:800;color:#052e00;background:#4be38a;border-radius:10px;padding:10px 12px;text-align:center;">' + txt + '</div>';
+}
 function renderPedidoMesa(){
   const atual = window._pedidoMesaAtual;
   const box = document.getElementById('pedidoMesaConteudo');
@@ -3081,12 +3090,14 @@ function renderPedidoMesa(){
   const contaPedida = !!(mv && mv.contaPedida && !mv.fechada);
   const contaIndoPor = (mv && mv.contaIndoPor) || '';
   const btnConta = document.getElementById('pedidoMesaContaBtn');
+  const tituloMesa = document.getElementById('pedidoMesaTitulo');
+  if (tituloMesa) tituloMesa.textContent = '🪑 Pedido da Mesa ' + atual.mesa + ((mv && mv.fechada) ? ' — encerrada' : '');
   if (!_clienteCarregado) { box.innerHTML = '<div class="admin-empty">Buscando o pedido da mesa...</div>'; footer.style.display = 'none'; return; }
   const pedidosMesa = pedidosCliente.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(atual.mesa) && p.status !== 'cancelado' && (p.data === hoje || pedidoAberto(p) || (mv.data && p.data === mv.data)));
   pedidosMesa.sort((a,b) => (a.ts || 0) - (b.ts || 0));
   const chipsPessoas = htmlPessoasChips();
   if (!pedidosMesa.length) {
-    box.innerHTML = chipsPessoas + '<div class="admin-empty">Nenhum pedido na Mesa ' + atual.mesa + ' ainda.<br>Quando alguém da mesa pedir, aparece aqui.</div>';
+    box.innerHTML = chipsPessoas + ((mv && mv.fechada) ? bannerMesaEncerrada(mv) : '') + '<div class="admin-empty">Nenhum pedido na Mesa ' + atual.mesa + ' ainda.<br>Quando alguém da mesa pedir, aparece aqui.</div>';
     footer.style.display = 'block';
     if (btnConta) btnConta.style.display = 'none';
     return;
@@ -3098,23 +3109,32 @@ function renderPedidoMesa(){
     pessoas[nome].total += (p.total || 0);
     pessoas[nome].pedidos.push(p);
   });
-  let totalMesa = 0, html = chipsPessoas;
-  Object.keys(pessoas).forEach(nome => {
+  let totalMesa = 0;
+  Object.keys(pessoas).forEach(nome => { totalMesa += pessoas[nome].total; });
+  const pgMesa = (mv && mv.pagamentos) || {};
+  const mesaFechada = !!(mv && mv.fechada);
+  const todosEntregues = pedidosMesa.length > 0 && pedidosMesa.every(p => p.status === 'entregue');
+  let html = chipsPessoas;
+  // Mesa encerrada/paga ou pedido todo entregue: mostra o estado final
+  // para o cliente, e não mais como pedido aberto.
+  if (mesaFechada) html += bannerMesaEncerrada(mv);
+  else if (todosEntregues) html += '<div style="margin:0 0 12px;font-size:16px;font-weight:800;color:#052e00;background:#4be38a;border-radius:10px;padding:10px 12px;text-align:center;">✅ Pedido finalizado — tudo entregue na mesa!</div>';
+  Object.keys(pessoas).forEach((nome, idx) => {
     const g = pessoas[nome];
-    totalMesa += g.total;
     const ehVoce = atual.nome && nome.toLowerCase() === atual.nome.toLowerCase();
-    html += '<div style="margin-bottom:12px;"><div style="font-weight:800;font-size:14px;">' + escapeHtml(nome) + (ehVoce ? ' (você)' : '') + ' — ' + formatMoney(g.total) + '</div>';
+    const est = estadoPagamentoPessoa(nome, g.total, pgMesa, totalMesa);
+    html += '<div style="margin-bottom:12px;"><div style="font-weight:800;font-size:14px;color:' + corPessoa(idx) + ';">👤 ' + escapeHtml(nome) + (ehVoce ? ' (você)' : '') + ' <span style="float:right;">' + seloPagoHtml(est) + '</span></div>';
     g.pedidos.forEach(p => {
       html += statusClientePedido(p);
       (p.itens || []).forEach(i => { html += '<div style="font-size:13px;">' + i.qtd + 'x ' + escapeHtml(i.nome) + ' — ' + formatMoney(i.preco * i.qtd) + '</div>'; });
     });
-    html += '</div>';
+    html += '<div style="font-size:15px;font-weight:800;color:#ff5252;margin:4px 0 8px;">Total: ' + formatMoney(g.total) + '</div></div>';
   });
   html += '<div class="pedido-total"><span>Total da mesa</span><span>' + formatMoney(totalMesa) + '</span></div>';
   if (contaPedida) html += '<div style="margin-top:12px;font-size:17px;font-weight:800;color:#052e00;background:#4be38a;border-radius:10px;padding:10px 12px;text-align:center;">🧾 Conta já pedida — ' + (contaIndoPor ? 'o garçom ' + escapeHtml(contaIndoPor) + ' está a caminho!' : 'o garçom está a caminho!') + '</div>';
   box.innerHTML = html;
   footer.style.display = 'block';
-  if (btnConta) btnConta.style.display = contaPedida ? 'none' : 'block';
+  if (btnConta) btnConta.style.display = (contaPedida || mesaFechada) ? 'none' : 'block';
 }
 function abrirMinhaConta(){
   const sel = document.getElementById('minhaContaMesa');
@@ -3379,6 +3399,31 @@ function restantePessoa(nome, d){
   return Math.max(0, (d.valores[nome] || 0) - (pago ? (Number(pago.valor) || 0) : 0));
 }
 
+// ---------- ESTADO DE PAGAMENTO POR PESSOA (garçom e cliente) ----------
+// Uma pessoa está quitada se pagou a parte dela (chave própria em
+// `pagamentos`) OU se a conta da mesa já está toda paga (ex.: o garçom
+// registrou o restante todo como `__total__`). Garçom e cliente usam a
+// mesma regra, para os dois lados concordarem.
+function estadoPagamentoPessoa(nome, totalPessoa, pg, totalMesa){
+  pg = pg || {};
+  const pago = pg[safeKeyPagamento(nome)] || null;
+  const pagoValor = pago ? (Number(pago.valor) || 0) : 0;
+  const totalPago = Object.values(pg).reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const faltaMesa = Math.max(0, (Number(totalMesa) || 0) - totalPago);
+  const restante = Math.max(0, (Number(totalPessoa) || 0) - pagoValor);
+  const quitado = restante <= 0.005 || faltaMesa <= 0.005;
+  const metodo = pago ? pago.metodo : (pg['__total__'] ? pg['__total__'].metodo : null);
+  return { pago: pago, pagoValor: pagoValor, restante: restante, faltaMesa: faltaMesa, quitado: quitado, metodo: metodo };
+}
+// Selo de pagamento: verde "✅ Pago" quando quitado; vermelho "Não pago"
+// quando falta pagar. No garçom, o "Não pago" é um botão que seleciona a
+// pessoa para registrar o pagamento; no cliente é só leitura.
+function seloPagoHtml(est, acao){
+  if (est.quitado) return '<span class="selo-pago">✅ Pago' + (est.metodo ? ' via ' + metodoLabel(est.metodo) : '') + '</span>';
+  if (acao) return '<button class="selo-nao-pago" onclick="' + acao + '">Não pago</button>';
+  return '<span class="selo-nao-pago">Não pago</span>';
+}
+
 function selecionarPessoaPagamento(nome){
   if (!pagamentoMesa) return;
   pagamentoMesa.pessoaSel = (pagamentoMesa.pessoaSel === nome) ? null : nome;
@@ -3409,13 +3454,14 @@ function renderPagamentoMesa(){
   }
   html += '<div style="margin:6px 0 4px;font-weight:800;font-size:13px;">Quem vai pagar</div>';
   d.nomes.forEach((nm, idx) => {
-    const pago = d.pg[safeKeyPagamento(nm)];
     const valor = d.valores[nm];
+    const est = estadoPagamentoPessoa(nm, valor, d.pg, d.totalMesa);
     const sel = st.pessoaSel === nm;
-    html += '<div class="pag-pessoa' + (sel ? ' sel' : '') + (pago ? ' pago' : '') + '"' + (pago ? '' : ' onclick="selecionarPessoaPagamento(\'' + nm.replace(/'/g, "\\'") + '\')"') + '>' +
+    const nmEsc = nm.replace(/'/g, "\\'");
+    html += '<div class="pag-pessoa' + (sel ? ' sel' : '') + (est.quitado ? ' pago' : '') + '"' + (est.quitado ? '' : ' onclick="selecionarPessoaPagamento(\'' + nmEsc + '\')"') + '>' +
       '<div><div style="font-weight:700;font-size:14px;color:' + corPessoa(idx) + ';">👤 ' + escapeHtml(nm) + '</div>' +
-      '<div style="font-size:12px;color:var(--ash);">' + (pago ? '✅ Pago via ' + metodoLabel(pago.metodo) + (pago.troco ? ' · troco ' + formatMoney(pago.troco) : '') : (st.modo === 'igual' ? 'Parte igual' : 'Consumo') + ' · ' + (sel ? 'selecionado' : 'toque para selecionar')) + '</div></div>' +
-      '<b style="color:#ff5252;">' + formatMoney(pago ? pago.valor : valor) + '</b></div>';
+      '<div style="font-size:12px;color:var(--ash);">' + (est.quitado ? (est.metodo ? '✅ Pago via ' + metodoLabel(est.metodo) : '✅ Pago') + (est.pago && est.pago.troco ? ' · troco ' + formatMoney(est.pago.troco) : '') : (st.modo === 'igual' ? 'Parte igual' : 'Consumo') + ' · ' + (sel ? 'selecionado' : 'toque para selecionar')) + '</div></div>' +
+      '<div style="text-align:right;"><b style="color:#ff5252;">' + formatMoney(est.pago ? est.pagoValor : valor) + '</b><div style="margin-top:4px;">' + seloPagoHtml(est, 'event.stopPropagation();selecionarPessoaPagamento(\'' + nmEsc + '\')') + '</div></div></div>';
   });
   html += '<div style="margin:12px 0 4px;font-weight:800;font-size:13px;">Como vai pagar</div><div style="display:flex;gap:8px;">' +
     ['pix', 'cartao', 'dinheiro'].map(m => '<button class="btn-mini ' + (st.metodo === m ? 'primary' : '') + '" style="flex:1;" onclick="selecionarMetodoPagamento(\'' + m + '\')">' + metodoLabel(m) + '</button>').join('') + '</div>';
@@ -3732,6 +3778,8 @@ async function atualizarPedidoMesa(){
 async function pedirContaDaMesa(){
   const atual = window._pedidoMesaAtual;
   if (!atual) return;
+  const mvConta = (typeof mesasState !== 'undefined' && mesasState[atual.mesa]) ? mesasState[atual.mesa] : {};
+  if (mvConta && mvConta.fechada) { showToast('Essa mesa já foi encerrada 👍'); return; }
   const ref = getMesasRef();
   if (!ref) { showToast('Sem conexão. Chama o garçom!'); return; }
   try {
