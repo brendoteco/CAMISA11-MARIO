@@ -304,6 +304,10 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
   display:flex;align-items:center;justify-content:center;padding:0 4px;
   box-shadow:0 2px 8px rgba(0,0,0,.3);
 }
+.mesa-fab.indo{left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:576px;height:auto;min-height:60px;border-radius:16px;font-size:18px;font-weight:800;padding:12px 16px;background:linear-gradient(135deg,#16a34a,#15803d);text-align:center;}
+.mesa-fab.indo:active{transform:translateX(-50%) scale(.97);}
+.mesa-fab.indo .fa-chair,.mesa-fab.indo .mesa-fab-num{display:none;}
+.mesa-fab.indo #mesaFabAviso{display:block;}
 .alerta-conta{
   display:block;width:100%;text-align:left;
   background:linear-gradient(135deg,#e5484d,#b91c1c);color:#fff;
@@ -563,7 +567,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
   <button class="admin-btn" id="garcomBtn" style="margin-left:0;" onclick="abrirEquipe()"><i class="fa-solid fa-bell-concierge"></i> Equipe</button>
 </header>
 
-<div class="mesa-chip" id="mesaChip"><i class="fa-solid fa-chair"></i> Você está na <b id="mesaChipNum"></b> — o pedido vai direto para a cozinha <button class="chip-trocar" onclick="trocarIdentidade()">Trocar</button></div>
+<div class="mesa-chip" id="mesaChip"><i class="fa-solid fa-chair"></i> Você está na <b id="mesaChipNum"></b> — o pedido vai direto para a cozinha <button class="chip-trocar" onclick="trocarIdentidade()">Trocar de mesa</button></div>
 <div class="admin-banner" id="adminBanner"><i class="fa-solid fa-user-gear"></i> Modo admin — monte o pedido e salve. <button onclick="cancelarPedidoAdmin()">Cancelar</button></div>
 <div class="admin-banner" id="garcomBanner"><i class="fa-solid fa-bell-concierge"></i> Modo garçom — monte o pedido da mesa e salve. <button onclick="cancelarPedidoGarcom()">Cancelar</button></div>
 
@@ -628,7 +632,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 </button>
 
 <!-- BOLA FLUTUANTE DA MESA (cliente) -->
-<button class="mesa-fab" id="mesaFab" onclick="abrirPedidoMesa()" aria-label="Ver o pedido da mesa"><i class="fa-solid fa-chair"></i><span class="mesa-fab-num" id="mesaFabNum"></span></button>
+<button class="mesa-fab" id="mesaFab" onclick="abrirPedidoMesa()" aria-label="Ver o pedido da mesa"><i class="fa-solid fa-chair"></i><span class="mesa-fab-num" id="mesaFabNum"></span><span id="mesaFabAviso" style="display:none;"></span></button>
 
 <a class="whatsapp-float" href="https://wa.me/5561994149698" target="_blank" rel="noopener noreferrer" aria-label="Falar com atendente">
   <i class="fab fa-whatsapp"></i>
@@ -2910,6 +2914,7 @@ function atualizarVistasCliente(){
   if (document.getElementById('meuPedidoOverlay') && document.getElementById('meuPedidoOverlay').classList.contains('show') && window._meuPedidoNome) renderMeuPedido();
   if (document.getElementById('minhaContaOverlay') && document.getElementById('minhaContaOverlay').classList.contains('show') && window._minhaContaAtual) renderMinhaConta();
   if (document.getElementById('pedidoMesaOverlay') && document.getElementById('pedidoMesaOverlay').classList.contains('show') && window._pedidoMesaAtual) renderPedidoMesa();
+  atualizarMesaFab();
 }
 // ---------- MEU PEDIDO (cliente acompanha ao vivo) ----------
 function abrirMeuPedido(){
@@ -3261,6 +3266,10 @@ function fecharPagamentoMesa(){
   pagamentoMesa = null;
 }
 
+// ---------- CONTA POR PESSOA: uma cor por pessoa (gira por índice) ----------
+const CORES_PESSOA = ['#4be38a', '#5aa2ff', '#ffb020', '#c084fc', '#f472b6', '#22d3ee'];
+function corPessoa(i){ return CORES_PESSOA[(i || 0) % CORES_PESSOA.length]; }
+
 function pagamentoDados(){
   const st = pagamentoMesa;
   if (!st) return null;
@@ -3317,14 +3326,14 @@ function renderPagamentoMesa(){
     html += '<div style="display:flex;gap:8px;margin:12px 0;"><button class="btn-mini ' + (st.modo === 'consumo' ? 'primary' : '') + '" style="flex:1;" onclick="selecionarModoPagamento(\'consumo\')">Cada um paga o seu</button><button class="btn-mini ' + (st.modo === 'igual' ? 'primary' : '') + '" style="flex:1;" onclick="selecionarModoPagamento(\'igual\')">Dividir igualmente</button></div>';
   }
   html += '<div style="margin:6px 0 4px;font-weight:800;font-size:13px;">Quem vai pagar</div>';
-  d.nomes.forEach(nm => {
+  d.nomes.forEach((nm, idx) => {
     const pago = d.pg[safeKeyPagamento(nm)];
     const valor = d.valores[nm];
     const sel = st.pessoaSel === nm;
     html += '<div class="pag-pessoa' + (sel ? ' sel' : '') + (pago ? ' pago' : '') + '"' + (pago ? '' : ' onclick="selecionarPessoaPagamento(\'' + nm.replace(/'/g, "\\'") + '\')"') + '>' +
-      '<div><div style="font-weight:700;font-size:14px;">👤 ' + escapeHtml(nm) + '</div>' +
+      '<div><div style="font-weight:700;font-size:14px;color:' + corPessoa(idx) + ';">👤 ' + escapeHtml(nm) + '</div>' +
       '<div style="font-size:12px;color:var(--ash);">' + (pago ? '✅ Pago via ' + metodoLabel(pago.metodo) + (pago.troco ? ' · troco ' + formatMoney(pago.troco) : '') : (st.modo === 'igual' ? 'Parte igual' : 'Consumo') + ' · ' + (sel ? 'selecionado' : 'toque para selecionar')) + '</div></div>' +
-      '<b>' + formatMoney(pago ? pago.valor : valor) + '</b></div>';
+      '<b style="color:#ff5252;">' + formatMoney(pago ? pago.valor : valor) + '</b></div>';
   });
   html += '<div style="margin:12px 0 4px;font-weight:800;font-size:13px;">Como vai pagar</div><div style="display:flex;gap:8px;">' +
     ['pix', 'cartao', 'dinheiro'].map(m => '<button class="btn-mini ' + (st.metodo === m ? 'primary' : '') + '" style="flex:1;" onclick="selecionarMetodoPagamento(\'' + m + '\')">' + metodoLabel(m) + '</button>').join('') + '</div>';
@@ -3496,11 +3505,11 @@ function renderMesasGarcom(lista, hoje){
       '<div class="pedido-head"><div><div class="pedido-num">🪑 Mesa ' + n + '</div>' +
       '<div class="pedido-hora">' + Object.keys(pessoas).length + ' pessoa(s) · ' + pedidosMesa.length + ' pedido(s) — toque para ver tudo</div></div>' +
       '<span class="status-badge ' + (mesa.contaPedida ? 'status-novo' : 'status-pronto') + '">' + (mesa.contaPedida ? '🔴 Conta pedida!' : formatMoney(totalMesa)) + '</span></div>' +
-      (mesa.contaPedida && mesa.contaIndoPor ? '<div style="font-size:12.5px;color:#7ee2a8;margin-top:6px;">🟢 Garçom ' + escapeHtml(mesa.contaIndoPor) + ' está indo</div>' : '');
+      (mesa.contaPedida && mesa.contaIndoPor ? '<div style="font-size:17px;font-weight:800;color:#7ee2a8;margin-top:8px;">🟢 Garçom ' + escapeHtml(mesa.contaIndoPor) + ' está a caminho!</div>' : '');
     if (aberta) {
       html += '<div style="margin-top:10px;" onclick="event.stopPropagation()">';
-      Object.keys(pessoas).forEach(nome => {
-        html += '<div style="font-weight:800;font-size:13.5px;margin:10px 0 2px;">' + escapeHtml(nome) + ' — ' + formatMoney(pessoas[nome].total) + '</div>';
+      Object.keys(pessoas).forEach((nome, idx) => {
+        html += '<div style="font-weight:800;font-size:14px;margin:10px 0 2px;color:' + corPessoa(idx) + ';">👤 ' + escapeHtml(nome) + '</div>';
         pedidosMesa.filter(p => ((p.nome || '').trim() || 'Sem nome') === nome).forEach(p => {
           (p.itens || []).forEach(i => { html += '<div style="font-size:13px;">' + i.qtd + 'x ' + escapeHtml(i.nome) + ' — ' + formatMoney(i.preco * i.qtd) + '</div>'; });
           if (p.status === 'entregue' && p.entreguePor) html += '<div style="font-size:12px;color:#7ee2a8;">✅ Entregue pelo garçom ' + escapeHtml(p.entreguePor) + '</div>';
@@ -3515,6 +3524,7 @@ function renderMesasGarcom(lista, hoje){
             (comOutro && !entregue ? '<span style="font-size:12px;color:var(--ash);align-self:center;">Está com ' + escapeHtml(p.garcom) + '</span>' : '') +
             '</div>';
         });
+        html += '<div style="font-size:15px;font-weight:800;color:#ff5252;margin:4px 0 8px;">Total: ' + formatMoney(pessoas[nome].total) + '</div>';
       });
       html += '<div class="pedido-total"><span>Total da mesa</span><span>' + formatMoney(totalMesa) + '</span></div>';
       html += '<div class="pedido-acoes"><button class="btn-mini green" style="width:100%;" onclick="abrirPagamentoMesa(\'' + n + '\')">💳 Cliente quer pagar</button></div></div>';
@@ -3562,8 +3572,18 @@ function atualizarMesaFab(){
   if (!fab) return;
   let mesa = null;
   try { mesa = new URLSearchParams(location.search).get('mesa') || sessaoMesaLocal().mesa; } catch(e){}
-  if (!mesa) { fab.classList.remove('show'); return; }
+  if (!mesa) { fab.classList.remove('show'); fab.classList.remove('indo'); return; }
   document.getElementById('mesaFabNum').textContent = mesa;
+  // Conta pedida e garçom a caminho: a bola vira uma faixa grande e visível
+  // mesmo com o pedido da mesa fechado.
+  const indoPor = (typeof mesasState !== 'undefined' && mesasState[mesa] && mesasState[mesa].contaIndoPor) || '';
+  const aviso = document.getElementById('mesaFabAviso');
+  if (indoPor) {
+    if (aviso) aviso.textContent = '🟢 O garçom ' + indoPor + ' está a caminho!';
+    fab.classList.add('indo');
+  } else {
+    fab.classList.remove('indo');
+  }
   fab.classList.add('show');
 }
 
@@ -3571,7 +3591,18 @@ async function abrirPedidoMesa(){
   const sess = sessaoMesaLocal();
   let mesa = null;
   try { mesa = new URLSearchParams(location.search).get('mesa') || sess.mesa; } catch(e){}
-  if (!mesa) { showToast('Você ainda não está em uma mesa'); return; }
+  if (!mesa) {
+    window._pedidoMesaAtual = null;
+    document.getElementById('pedidoMesaTitulo').textContent = '🪑 Pedido da mesa';
+    document.getElementById('pedidoMesaConteudo').innerHTML = '<div style="text-align:center;padding:18px 4px;">' +
+      '<div style="font-size:44px;">🪑</div>' +
+      '<div style="font-size:18px;font-weight:800;margin:10px 0 6px;">Você ainda não está em uma mesa</div>' +
+      '<div style="font-size:13.5px;color:var(--ash);line-height:1.6;">Para ver o pedido da mesa, primeiro entre com seu nome e o número da mesa.</div>' +
+      '<button class="btn-primary" style="width:100%;margin-top:16px;" onclick="irParaIdentidadeMesa()">Entrar numa mesa</button></div>';
+    document.getElementById('pedidoMesaFooter').style.display = 'none';
+    document.getElementById('pedidoMesaOverlay').classList.add('show');
+    return;
+  }
   window._pedidoMesaAtual = { mesa: mesa, nome: sess.nome || '' };
   document.getElementById('pedidoMesaTitulo').textContent = '🪑 Pedido da Mesa ' + mesa;
   document.getElementById('pedidoMesaOverlay').classList.add('show');
@@ -3702,8 +3733,9 @@ function renderMesasAdmin(){
       : '';
     return '<div class="mesa-card' + (contaPedida ? ' conta-pedida' : '') + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">🪑 Mesa ' + n + '</div>' +
-      '<div class="pedido-hora">' + (contaPedida ? 'Conta pedida por ' + escapeHtml(mesa.contaPedidaPor || '') + (mesa.contaIndoPor ? ' · 🟢 Garçom ' + escapeHtml(mesa.contaIndoPor) + ' está indo' : '') : 'Mesa aberta') + '</div></div>' +
+      '<div class="pedido-hora">' + (contaPedida ? 'Conta pedida por ' + escapeHtml(mesa.contaPedidaPor || '') : 'Mesa aberta') + '</div></div>' +
       '<span class="status-badge ' + (contaPedida ? 'status-pronto' : 'status-novo') + '">' + (contaPedida ? 'Conta pedida' : 'Aberta') + '</span></div>' +
+      (contaPedida && mesa.contaIndoPor ? '<div style="font-size:17px;font-weight:800;color:#7ee2a8;margin-top:8px;">🟢 Garçom ' + escapeHtml(mesa.contaIndoPor) + ' está a caminho!</div>' : '') +
       '<div style="margin-top:10px;">' + pessoasHtml + '</div>' +
       (pedidosHtml ? '<div style="margin-top:8px;">' + pedidosHtml + '</div>' : '') +
       '<div class="pedido-total"><span>Total da mesa</span><span>' + formatMoney(totalMesa) + '</span></div>' +
@@ -3784,15 +3816,31 @@ function trocarNomeCliente(){
   campo.focus();
   showToast('Digite o nome de quem está pedindo');
 }
-function trocarIdentidade(){
+async function trocarIdentidade(){
+  const ok = await pedirConfirmacao('Trocar de mesa?', 'Você vai sair da mesa atual. Os pedidos que você já fez continuam na mesa antiga — para pedir de novo, entre com seu nome e a mesa nova.', 'Sim, trocar de mesa');
+  if (!ok) return;
   try { localStorage.removeItem('camisa11mario_mesa'); } catch(e){}
   document.getElementById('nomeCliente').value = '';
   document.getElementById('senhaMesaInput').value = '';
   tipoPedido = null;
   document.querySelectorAll('.tipo-btn[data-tipo]').forEach(b => b.classList.remove('active'));
   document.getElementById('campoMesa').classList.add('hidden');
-  lerParametrosUrl();
+  // Não volta para a mesa antiga pelo ?mesa=N da URL.
+  try { const u = new URL(location.href); u.searchParams.delete('mesa'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch(e){}
+  atualizarChipMesa();
+  atualizarHintNome();
+  irParaIdentidadeMesa();
   showToast('Pronto — digite seu nome e a mesa de novo');
+}
+
+// Leva o cliente para os campos de nome/mesa (ficam no checkout) para ele
+// entrar de novo: abre o checkout, mostra o campo da mesa e foca o nome.
+function irParaIdentidadeMesa(){
+  fecharPedidoMesa();
+  try { document.getElementById('checkoutOverlay').classList.add('show'); } catch(e){}
+  try { atualizarOcupacaoMesas(); atualizarHintNome(); } catch(e){}
+  selecionarTipo('mesa');
+  setTimeout(() => { const c = document.getElementById('nomeCliente'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.focus(); } }, 150);
 }
 
 async function nomeJaExisteNaMesa(mesa, nome){
