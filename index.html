@@ -453,7 +453,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 .admin-btn{margin-left:auto;background:var(--surface-2);border:1px solid var(--line);color:var(--ash);border-radius:100px;padding:8px 14px;font-size:12px;font-weight:700;font-family:'Inter';cursor:pointer;display:flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;}
 .admin-btn i{color:var(--gold);}
 .admin-btn:active{transform:scale(.95);}
-.mesa-chip{display:none;align-items:center;justify-content:center;gap:6px;background:rgba(255,90,31,.14);border-bottom:1px solid var(--line);color:var(--cream);font-size:12.5px;padding:9px 16px;text-align:center;}
+.mesa-chip{display:none;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:rgba(255,90,31,.14);border-bottom:1px solid var(--line);color:var(--cream);font-size:12.5px;padding:9px 16px;text-align:center;}
 .mesa-chip.show{display:flex;}
 .mesa-chip i{color:var(--ember);}
 .admin-banner{display:none;align-items:center;justify-content:center;gap:8px;background:rgba(200,155,60,.16);border-bottom:1px solid var(--line);color:var(--cream);font-size:12.5px;padding:9px 16px;text-align:center;flex-wrap:wrap;}
@@ -2175,10 +2175,10 @@ function mesasAbertasHoje(){
   const hoje = hojeStr();
   const numeros = {};
   if (typeof mesasState !== 'undefined') {
-    Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && !m.fechada) numeros[n] = true; });
+    Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && (!m.fechada || mesaPrecisaAtencao(n, hoje))) numeros[n] = true; });
   }
   pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
-  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada) delete numeros[n]; });
+  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada && !mesaPrecisaAtencao(n, hoje)) delete numeros[n]; });
   return Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
 }
 // ---------- RESUMO AO VIVO (mesas abertas + saída de produtos) ----------
@@ -2652,6 +2652,15 @@ function pedidosDaMesa(n, hoje){
   const mesa = mesasState[String(n)] || {};
   return pedidosAdmin.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado' && (p.data === hoje || pedidoAberto(p) || (mesa.data && p.data === mesa.data)));
 }
+// Uma mesa FECHADA só continua visível se precisa de atenção: conta
+// pedida ou pedido de hoje ainda aberto. Mesa fechada por pagamento
+// (pedidos entregues, sem conta pedida) continua escondida.
+function mesaPrecisaAtencao(n, hoje){
+  const m = mesasState[n];
+  if (!m) return false;
+  if (m.contaPedida) return true;
+  return pedidosDaMesa(n, hoje).some(p => pedidoAberto(p));
+}
 function totalVirada(){ return pedidosVirada().reduce((s,p) => s + (Number(p.total) || 0), 0); }
 function historicoVendasHtml(){
   const porDia = {};
@@ -2869,9 +2878,23 @@ async function verificarSenhaMesa(){
       showToast('Senha da mesa errada. Pergunta para quem está na mesa.');
       return false;
     }
+    if (mesa && mesa.fechada) {
+      // Mesa fechada (ex.: "Reiniciar o dia" ou virada): só reabre com a
+      // senha certa, se tem senha. Sem senha, reabre sozinha para o
+      // próximo cliente — não há senha para conferir. Senha errada recusa.
+      if (mesa.senha && digitada !== mesa.senha) {
+        showToast('Senha da mesa errada. Pergunta para quem está na mesa.');
+        return false;
+      }
+      const upd = { fechada: null, fechadaEm: null, contaPedida: false, contaPedidaPor: null, contaPedidaEm: null, contaIndoPor: null, contaIndoEm: null, data: hojeStr(), abertaEm: Date.now() };
+      if (digitada) upd.senha = digitada;
+      await ref.child(n).update(upd);
+      salvarSessaoMesaLocal(n, digitada);
+      if (digitada) showToast('Senha da Mesa ' + n + ' criada: ' + digitada + ' — passa para quem está com você');
+      return true;
+    }
     if (digitada) {
       const upd = { senha: digitada, data: hojeStr(), abertaEm: Date.now() };
-      if (mesa && mesa.fechada) { upd.fechada = null; upd.fechadaEm = null; upd.contaPedida = false; upd.contaPedidaPor = null; upd.contaPedidaEm = null; }
       await ref.child(n).update(upd);
       salvarSessaoMesaLocal(n, digitada);
       showToast('Senha da Mesa ' + n + ' criada: ' + digitada + ' — passa para quem está com você');
@@ -3254,7 +3277,7 @@ function renderAlertaContaGarcom(){
   const box = document.getElementById('alertaContaGarcom');
   if (!box) return;
   const hoje = hojeStr();
-  const pedindo = Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && !m.fechada && m.contaPedida && !m.contaIndoPor; }).sort((a,b) => Number(a) - Number(b));
+  const pedindo = Object.keys(mesasState).filter(n => { const m = mesasState[n]; return m && m.contaPedida && !m.contaIndoPor; }).sort((a,b) => Number(a) - Number(b));
   if (!pedindo.length) { box.innerHTML = ''; return; }
   box.innerHTML = pedindo.map(n => '<button class="alerta-conta pisca-vermelho" onclick="atenderContaMesa(\'' + n + '\')">🧾 Mesa ' + n + ' pediu a conta!<br><span style="font-size:12px;font-weight:600;">Toque para atender — vai aparecer “estou indo”</span></button>').join('');
 }
@@ -3525,9 +3548,9 @@ function alternarMesaGarcom(n){
 
 function renderMesasGarcom(lista, hoje){
   const numeros = {};
-  Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && !m.fechada) numeros[n] = true; });
+  Object.keys(mesasState).forEach(n => { const m = mesasState[n]; if (m && (!m.fechada || mesaPrecisaAtencao(n, hoje))) numeros[n] = true; });
   pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
-  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada) delete numeros[n]; });
+  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada && !mesaPrecisaAtencao(n, hoje)) delete numeros[n]; });
   const mesas = Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
   if (!mesas.length) { lista.innerHTML = '<div class="admin-empty">Nenhuma mesa aberta hoje.</div>'; return; }
   lista.innerHTML = mesas.map(n => {
@@ -3619,7 +3642,7 @@ function atualizarMesaFab(){
   if (!fab) return;
   let mesa = null;
   try { mesa = new URLSearchParams(location.search).get('mesa') || sessaoMesaLocal().mesa; } catch(e){}
-  if (!mesa) { fab.classList.remove('show'); fab.classList.remove('indo'); _avisoIndoPor = ''; _avisoIndoAte = 0; return; }
+  if (!mesa) { fab.classList.remove('show'); fab.classList.remove('indo'); _avisoIndoPor = ''; _avisoIndoAte = 0; if (_avisoIndoTimer) { clearTimeout(_avisoIndoTimer); _avisoIndoTimer = null; } return; }
   document.getElementById('mesaFabNum').textContent = mesa;
   // Conta pedida e garçom a caminho: a bola vira uma faixa grande por ~6 s
   // e depois volta sozinha à bolinha normal, mesmo com o estado no Firebase.
@@ -3761,10 +3784,10 @@ function renderMesasAdmin(){
   const numeros = {};
   Object.keys(mesasState).forEach(n => {
     const m = mesasState[n];
-    if (m && !m.fechada) numeros[n] = true;
+    if (m && (!m.fechada || mesaPrecisaAtencao(n, hoje))) numeros[n] = true;
   });
   pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
-  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada) delete numeros[n]; });
+  Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada && !mesaPrecisaAtencao(n, hoje)) delete numeros[n]; });
   const lista = Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
   const contasPendentes = lista.filter(n => mesasState[n] && mesasState[n].contaPedida).length;
   const tabMesas = document.querySelector('[data-aba="mesas"]');
