@@ -3608,21 +3608,43 @@ async function atualizarOcupacaoMesas(){
 }
 
 // ---------- BOLA FLUTUANTE DA MESA (cliente) ----------
+// Faixa "garçom a caminho" da bola: aviso temporário de ~6 s. Guarda quem
+// está a caminho e até quando mostrar; NÃO vai para o Firebase nem para o
+// localStorage. Re-renders com o MESMO garçom não reiniciam a janela.
+let _avisoIndoPor = '';
+let _avisoIndoAte = 0;
+let _avisoIndoTimer = null;
 function atualizarMesaFab(){
   const fab = document.getElementById('mesaFab');
   if (!fab) return;
   let mesa = null;
   try { mesa = new URLSearchParams(location.search).get('mesa') || sessaoMesaLocal().mesa; } catch(e){}
-  if (!mesa) { fab.classList.remove('show'); fab.classList.remove('indo'); return; }
+  if (!mesa) { fab.classList.remove('show'); fab.classList.remove('indo'); _avisoIndoPor = ''; _avisoIndoAte = 0; return; }
   document.getElementById('mesaFabNum').textContent = mesa;
-  // Conta pedida e garçom a caminho: a bola vira uma faixa grande e visível
-  // mesmo com o pedido da mesa fechado.
+  // Conta pedida e garçom a caminho: a bola vira uma faixa grande por ~6 s
+  // e depois volta sozinha à bolinha normal, mesmo com o estado no Firebase.
   const indoPor = (typeof mesasState !== 'undefined' && mesasState[mesa] && mesasState[mesa].contaIndoPor) || '';
   const aviso = document.getElementById('mesaFabAviso');
-  if (indoPor) {
+  if (!indoPor) {
+    // Estado limpo ("conta atendida"): esconde na hora e zera o controle.
+    _avisoIndoPor = ''; _avisoIndoAte = 0;
+    if (_avisoIndoTimer) { clearTimeout(_avisoIndoTimer); _avisoIndoTimer = null; }
+    fab.classList.remove('indo');
+  } else if (indoPor !== _avisoIndoPor) {
+    // Novo garçom a caminho (ou primeira vez que vemos o estado): inicia
+    // uma janela de 6 s. O MESMO garçom não reinicia a janela.
+    _avisoIndoPor = indoPor;
+    _avisoIndoAte = Date.now() + 6000;
+    if (_avisoIndoTimer) { clearTimeout(_avisoIndoTimer); }
+    _avisoIndoTimer = setTimeout(function(){ _avisoIndoTimer = null; atualizarMesaFab(); }, 6000);
+    if (aviso) aviso.textContent = '🟢 O garçom ' + indoPor + ' está a caminho!';
+    fab.classList.add('indo');
+  } else if (Date.now() < _avisoIndoAte) {
+    // Dentro da janela: mantém a faixa.
     if (aviso) aviso.textContent = '🟢 O garçom ' + indoPor + ' está a caminho!';
     fab.classList.add('indo');
   } else {
+    // Janela expirou: volta à bolinha normal.
     fab.classList.remove('indo');
   }
   fab.classList.add('show');
