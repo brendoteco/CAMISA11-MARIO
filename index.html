@@ -3591,7 +3591,9 @@ function renderMesasGarcom(lista, hoje){
         html += '<div style="font-size:15px;font-weight:800;color:#ff5252;margin:4px 0 8px;">Total: ' + formatMoney(pessoas[nome].total) + '</div>';
       });
       html += '<div class="pedido-total"><span>Total da mesa</span><span>' + formatMoney(totalMesa) + '</span></div>';
-      html += '<div class="pedido-acoes"><button class="btn-mini green" style="width:100%;" onclick="abrirPagamentoMesa(\'' + n + '\')">💳 Cliente quer pagar</button></div></div>';
+      html += '<div class="pedido-acoes">' +
+        (mesa.contaPedida ? '<button class="btn-mini green" onclick="marcarContaAtendida(\'' + n + '\')">Conta atendida</button>' : '') +
+        '<button class="btn-mini green" style="flex:1;" onclick="abrirPagamentoMesa(\'' + n + '\')">💳 Cliente quer pagar</button></div></div>';
     }
     return html + '</div>';
   }).join('');
@@ -4629,7 +4631,13 @@ function verNovoPedidoEquipe(){
 async function marcarContaAtendida(n){
   const ref = getMesasRef();
   if (!ref) return;
-  try { await ref.child(n).update({ contaPedida: false, contaPedidaPor: null, contaPedidaEm: null, contaIndoPor: null, contaIndoEm: null }); showToast('Conta da Mesa ' + n + ' atendida 👍'); } catch(e){ showToast('Não consegui marcar. Tenta de novo.'); }
+  try {
+    await ref.child(n).update({ contaPedida: false, contaPedidaPor: null, contaPedidaEm: null, contaIndoPor: null, contaIndoEm: null });
+    // Atualiza na hora na tela de quem marcou (o listener do Firebase confirma depois).
+    if (mesasState[n]) { mesasState[n].contaPedida = false; mesasState[n].contaPedidaPor = null; mesasState[n].contaPedidaEm = null; mesasState[n].contaIndoPor = null; mesasState[n].contaIndoEm = null; }
+    showToast('Conta da Mesa ' + n + ' atendida 👍');
+    renderGarcom(); renderMesasAdmin(); atualizarVistasCliente();
+  } catch(e){ showToast('Não consegui marcar. Tenta de novo.'); }
 }
 
 atualizarPixCheckout();
