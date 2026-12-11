@@ -1709,6 +1709,11 @@ async function enviarPedido(){
   if (!modoAdmin && !modoGarcom) {
     if (tipoPedido === 'mesa') salvarSessaoMesaLocal(document.getElementById('numeroMesa').value, (document.getElementById('senhaMesaInput').value || '').trim());
     else salvarNomeSessaoLocal();
+    // Novo pedido: a confirmação de uma mesa encerrada antes já foi
+    // vista — e o celular passa a acompanhar este pedido ao vivo, para
+    // o nome sair sozinho quando ele for finalizado.
+    limparUltimaMesaFechada();
+    iniciarEscutaCliente();
   }
   if (!modoAdmin && !modoGarcom && nome) { try { localStorage.setItem('camisa11mario_cliente_nome', nome); } catch(e){} }
   if (!modoAdmin && !modoGarcom && tipoPedido === 'entrega') { const end = (document.getElementById('enderecoEntrega').value || '').trim(); if (end) { try { localStorage.setItem('camisa11mario_cliente_endereco', end); } catch(e){} } }
@@ -2880,6 +2885,9 @@ function salvarSessaoMesaLocal(mesa, senha){
     }
     if (senha) s.senha = senha;
     localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
+    // Entrou numa mesa (nova ou reaberta): a confirmação de uma mesa
+    // encerrada antes não vale mais.
+    limparUltimaMesaFechada();
   } catch(e){}
 }
 // Retirada/entrega: guarda só o nome (travado) na sessão, sem tocar na
@@ -2895,6 +2903,62 @@ function salvarNomeSessaoLocal(){
     if (!s.pessoas.some(p => String(p).toLowerCase() === nome.toLowerCase())) s.pessoas.push(nome);
     localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
   } catch(e){}
+}
+
+// ---------- NOME SAI DO CELULAR QUANDO O PEDIDO FINALIZA ----------
+// Regra: o nome fica salvo/travado só enquanto o pedido está aberto.
+// Depois da finalização ele sai do celular, para outra pessoa usar o
+// aparelho com o próprio nome. Na MESA a finalização é o encerramento
+// (ou pagamento) da mesa — e NÃO a entrega do pedido, porque o cliente
+// ainda precisa do nome e da mesa para pedir a conta e ver Pago/Não
+// pago. Na RETIRADA/ENTREGA a finalização é a entrega do pedido.
+// (A chave legada do nome também é apagada: senão ela recolocaria o
+// nome no campo do checkout ao recarregar a página.)
+function limparNomeSessao(){
+  try {
+    const s = sessaoMesaLocal();
+    delete s.nome; delete s.pessoas;
+    localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
+    localStorage.removeItem('camisa11mario_cliente_nome');
+  } catch(e){}
+  atualizarHintNome();
+  atualizarChipMesa();
+  const c = document.getElementById('nomeCliente');
+  if (c) c.value = '';
+}
+// Última mesa encerrada (só o número e a data do fechamento — pago,
+// métodos e quem recebeu vêm ao vivo de mesasState): para o cliente
+// continuar vendo a faixa "Mesa encerrada" depois que a sessão some.
+function ultimaMesaFechada(){
+  try {
+    const raw = localStorage.getItem('camisa11mario_ultima_mesa');
+    if (!raw) return null;
+    const u = JSON.parse(raw);
+    if (!u || !u.mesa || u.data !== hojeStr()) { localStorage.removeItem('camisa11mario_ultima_mesa'); return null; }
+    const mv = (typeof mesasState !== 'undefined' && mesasState[u.mesa]) ? mesasState[u.mesa] : null;
+    if (mv && !mv.fechada) { localStorage.removeItem('camisa11mario_ultima_mesa'); return null; }
+    return u;
+  } catch(e){ return null; }
+}
+function limparUltimaMesaFechada(){ try { localStorage.removeItem('camisa11mario_ultima_mesa'); } catch(e){} }
+// Retirada/entrega: quando todos os pedidos deste celular já foram
+// finalizados (entregue ou cancelado), o nome sai. Enquanto houver um
+// pedido aberto, o nome fica — o cliente ainda vai pedir mais.
+function limparNomeSePedidosFinalizados(){
+  if (modoAdmin || modoGarcom) return;
+  if (!_clienteCarregado) return;
+  const sess = sessaoMesaLocal();
+  if (!sess.nome) return;
+  // Cliente de mesa: o nome é da mesa e só sai quando ela fecha
+  // (mesaFechadaLimpaSessao) — nunca na entrega do pedido.
+  if (sess.mesa) return;
+  const nomes = (Array.isArray(sess.pessoas) && sess.pessoas.length ? sess.pessoas : [sess.nome]).map(n => String(n || '').trim().toLowerCase()).filter(Boolean);
+  if (!nomes.length) return;
+  const hoje = hojeStr();
+  const meus = pedidosCliente.filter(p => p && (p.tipo === 'retirada' || p.tipo === 'entrega') && pedidoVisivelHoje(p, hoje) && nomes.indexOf(String(p.nome || '').trim().toLowerCase()) !== -1);
+  if (!meus.length) return;
+  if (!meus.every(p => p.status === 'entregue' || p.status === 'cancelado')) return;
+  limparNomeSessao();
 }
 
 // ---------- SENHA DA MESA (cliente) ----------
@@ -3008,6 +3072,7 @@ function iniciarEscutaCliente(){
   } catch(e){ _escutaClienteRef = null; }
 }
 function atualizarVistasCliente(){
+  limparNomeSePedidosFinalizados();
   if (document.getElementById('meuPedidoOverlay') && document.getElementById('meuPedidoOverlay').classList.contains('show') && window._meuPedidoNome) renderMeuPedido();
   if (document.getElementById('minhaContaOverlay') && document.getElementById('minhaContaOverlay').classList.contains('show') && window._minhaContaAtual) renderMinhaConta();
   if (document.getElementById('pedidoMesaOverlay') && document.getElementById('pedidoMesaOverlay').classList.contains('show') && window._pedidoMesaAtual) renderPedidoMesa();
@@ -3727,7 +3792,7 @@ function atualizarMesaFab(){
   const fab = document.getElementById('mesaFab');
   if (!fab) return;
   let mesa = null;
-  try { mesa = new URLSearchParams(location.search).get('mesa') || sessaoMesaLocal().mesa; } catch(e){}
+  try { mesa = new URLSearchParams(location.search).get('mesa') || sessaoMesaLocal().mesa || (ultimaMesaFechada() || {}).mesa; } catch(e){}
   if (!mesa) { fab.classList.remove('show'); fab.classList.remove('indo'); _avisoIndoPor = ''; _avisoIndoAte = 0; if (_avisoIndoTimer) { clearTimeout(_avisoIndoTimer); _avisoIndoTimer = null; } return; }
   document.getElementById('mesaFabNum').textContent = mesa;
   // Conta pedida e garçom a caminho: a bola vira uma faixa grande por ~6 s
@@ -3762,7 +3827,7 @@ function atualizarMesaFab(){
 async function abrirPedidoMesa(){
   const sess = sessaoMesaLocal();
   let mesa = null;
-  try { mesa = new URLSearchParams(location.search).get('mesa') || sess.mesa; } catch(e){}
+  try { mesa = new URLSearchParams(location.search).get('mesa') || sess.mesa || (ultimaMesaFechada() || {}).mesa; } catch(e){}
   if (!mesa) {
     window._pedidoMesaAtual = null;
     document.getElementById('pedidoMesaTitulo').textContent = '🪑 Pedido da mesa';
@@ -3780,7 +3845,17 @@ async function abrirPedidoMesa(){
   document.getElementById('pedidoMesaOverlay').classList.add('show');
   await atualizarPedidoMesa();
 }
-function fecharPedidoMesa(){ document.getElementById('pedidoMesaOverlay').classList.remove('show'); }
+function fecharPedidoMesa(){
+  // Dispensou o overlay de uma mesa encerrada: a confirmação já foi
+  // vista — o registro some e a bola some junto (o celular fica limpo
+  // para a próxima pessoa).
+  const atual = window._pedidoMesaAtual;
+  if (atual && atual.mesa) {
+    const mv = (typeof mesasState !== 'undefined' && mesasState[atual.mesa]) ? mesasState[atual.mesa] : null;
+    if (mv && mv.fechada) { limparUltimaMesaFechada(); atualizarMesaFab(); }
+  }
+  document.getElementById('pedidoMesaOverlay').classList.remove('show');
+}
 
 async function atualizarPedidoMesa(){
   const atual = window._pedidoMesaAtual;
@@ -3823,7 +3898,11 @@ function mesaFechadaLimpaSessao(n){
   const sess = sessaoMesaLocal();
   const m = mesasState[n];
   if (sess.mesa && String(sess.mesa) === String(n) && m && m.fechada) {
-    try { localStorage.removeItem('camisa11mario_mesa'); } catch(e){}
+    // Guarda só o número da mesa (e a data do fechamento) para o cliente
+    // continuar vendo a faixa "Mesa encerrada" — o nome sai do celular
+    // (sessão e chave legada do nome, que senão recolocaria o nome).
+    try { localStorage.setItem('camisa11mario_ultima_mesa', JSON.stringify({ mesa: String(n), data: m.data || hojeStr() })); } catch(e){}
+    try { localStorage.removeItem('camisa11mario_mesa'); localStorage.removeItem('camisa11mario_cliente_nome'); } catch(e){}
     atualizarChipMesa();
   }
 }
@@ -5382,6 +5461,10 @@ document.getElementById('searchInput').addEventListener('input', e => { termoBus
 
 popularMesas();
 iniciarEscutaMesas();
+// Celular que já tem nome salvo (pedido em andamento de uma visita
+// anterior): acompanha os pedidos ao vivo desde a abertura, para o nome
+// sair sozinho quando o pedido for finalizado.
+try { if (sessaoMesaLocal().nome) iniciarEscutaCliente(); } catch(e){}
 lerParametrosUrl();
 carregarCardapioFirebase();
 carregarConfigLoja();
