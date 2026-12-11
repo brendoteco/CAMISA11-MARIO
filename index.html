@@ -527,6 +527,10 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 /* ---------- SESSÃO DO CLIENTE ---------- */
 .chip-trocar{background:var(--surface-2);border:1px solid var(--line);color:var(--gold);border-radius:100px;padding:4px 12px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:'Inter';flex-shrink:0;}
 .chip-trocar:active{transform:scale(.94);}
+.nome-travado{background:var(--surface-2)!important;color:var(--gold)!important;font-weight:800;cursor:default;}
+.pessoa-chip{background:var(--surface-2);border:1px solid var(--line);color:var(--cream);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter';}
+.pessoa-chip.ativo{background:linear-gradient(135deg,var(--ember),var(--ember-dark));border-color:transparent;color:#fff;}
+.pessoa-chip:active{transform:scale(.94);}
 
 
 /* ---------- CONFIG CARDÁPIO ---------- */
@@ -568,7 +572,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
   <button class="admin-btn" id="garcomBtn" style="margin-left:0;" onclick="abrirEquipe()"><i class="fa-solid fa-bell-concierge"></i> Equipe</button>
 </header>
 
-<div class="mesa-chip" id="mesaChip"><i class="fa-solid fa-chair"></i> Você está na <b id="mesaChipNum"></b> — o pedido vai direto para a cozinha <button class="chip-trocar" onclick="trocarIdentidade()">Trocar de mesa</button></div>
+<div class="mesa-chip" id="mesaChip"><i class="fa-solid fa-chair"></i> Você está na <b id="mesaChipNum"></b> — o pedido vai direto para a cozinha <button class="chip-trocar" onclick="irParaAdicionarPessoa()">+ Pessoa</button><button class="chip-trocar" onclick="trocarIdentidade()">Trocar de mesa</button></div>
 <div class="admin-banner" id="adminBanner"><i class="fa-solid fa-user-gear"></i> Modo admin — monte o pedido e salve. <button onclick="cancelarPedidoAdmin()">Cancelar</button></div>
 <div class="admin-banner" id="garcomBanner"><i class="fa-solid fa-bell-concierge"></i> Modo garçom — monte o pedido da mesa e salve. <button onclick="cancelarPedidoGarcom()">Cancelar</button></div>
 
@@ -669,7 +673,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
         <label>Seu nome, como podemos te chamar?</label>
         <input id="nomeCliente" type="text" placeholder="Como podemos te chamar?">
       </div>
-      <div class="pedido-obs" id="nomeSalvoHint" style="display:none;">O nome fica salvo neste celular. Se outra pessoa for pedir, <button class="btn-mini" type="button" onclick="trocarNomeCliente()">trocar o nome</button> para o pedido sair no nome dela.</div>
+      <div class="pedido-obs" id="nomeSalvoHint" style="display:none;"></div>
       <div class="field">
         <label>Como vai ser o pedido?</label>
         <div class="tipo-grid">
@@ -1714,7 +1718,10 @@ async function enviarPedido(){
   renderMenu();
   atualizarFab();
   atualizarChipMesa();
-  document.getElementById('nomeCliente').value = '';
+  // O nome fica travado depois de salvo: não limpa o campo — o próximo
+  // pedido sai no nome da pessoa ativa.
+  document.getElementById('nomeCliente').value = sessaoMesaLocal().nome || '';
+  atualizarHintNome();
   document.getElementById('obsPedido').value = '';
   document.getElementById('enderecoEntrega').value = '';
   document.querySelectorAll('.tipo-btn[data-tipo]').forEach(b => b.classList.remove('active'));
@@ -2859,6 +2866,12 @@ function salvarSessaoMesaLocal(mesa, senha){
     const s = sessaoMesaLocal();
     s.mesa = mesa;
     s.nome = document.getElementById('nomeCliente').value.trim() || s.nome || '';
+    // Lista de pessoas que pedem por este celular (a primeira é quem
+    // pediu primeiro; `nome` é a pessoa ativa no momento).
+    if (s.nome) {
+      if (!Array.isArray(s.pessoas)) s.pessoas = [];
+      if (!s.pessoas.some(p => String(p).toLowerCase() === s.nome.toLowerCase())) s.pessoas.push(s.nome);
+    }
     if (senha) s.senha = senha;
     localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
   } catch(e){}
@@ -2988,6 +3001,8 @@ function abrirMeuPedido(){
     nome = (sess && sess.nome) || localStorage.getItem('camisa11mario_cliente_nome') || document.getElementById('nomeCliente').value.trim() || '';
   } catch(e){}
   document.getElementById('meuPedidoNome').value = nome;
+  // Nome travado na sessão: o acompanhamento é da pessoa ativa.
+  document.getElementById('meuPedidoNome').readOnly = !!nome;
   document.getElementById('meuPedidoResultado').innerHTML = '';
   document.getElementById('meuPedidoOverlay').classList.add('show');
   window._meuPedidoNome = nome;
@@ -3069,8 +3084,9 @@ function renderPedidoMesa(){
   if (!_clienteCarregado) { box.innerHTML = '<div class="admin-empty">Buscando o pedido da mesa...</div>'; footer.style.display = 'none'; return; }
   const pedidosMesa = pedidosCliente.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(atual.mesa) && p.status !== 'cancelado' && (p.data === hoje || pedidoAberto(p) || (mv.data && p.data === mv.data)));
   pedidosMesa.sort((a,b) => (a.ts || 0) - (b.ts || 0));
+  const chipsPessoas = htmlPessoasChips();
   if (!pedidosMesa.length) {
-    box.innerHTML = '<div class="admin-empty">Nenhum pedido na Mesa ' + atual.mesa + ' ainda.<br>Quando alguém da mesa pedir, aparece aqui.</div>';
+    box.innerHTML = chipsPessoas + '<div class="admin-empty">Nenhum pedido na Mesa ' + atual.mesa + ' ainda.<br>Quando alguém da mesa pedir, aparece aqui.</div>';
     footer.style.display = 'block';
     if (btnConta) btnConta.style.display = 'none';
     return;
@@ -3082,7 +3098,7 @@ function renderPedidoMesa(){
     pessoas[nome].total += (p.total || 0);
     pessoas[nome].pedidos.push(p);
   });
-  let totalMesa = 0, html = '';
+  let totalMesa = 0, html = chipsPessoas;
   Object.keys(pessoas).forEach(nome => {
     const g = pessoas[nome];
     totalMesa += g.total;
@@ -3112,6 +3128,8 @@ function abrirMinhaConta(){
   try { mesa = new URLSearchParams(location.search).get('mesa') || sess.mesa || '1'; } catch(e){}
   sel.value = mesa;
   document.getElementById('minhaContaNome').value = sess.nome || document.getElementById('nomeCliente').value.trim() || '';
+  // Nome travado na sessão: a consulta é da pessoa ativa.
+  document.getElementById('minhaContaNome').readOnly = !!sess.nome;
   document.getElementById('minhaContaResultado').innerHTML = '';
   document.getElementById('minhaContaFooter').style.display = 'none';
   document.getElementById('minhaContaOverlay').classList.add('show');
@@ -3603,7 +3621,6 @@ function renderMesasGarcom(lista, hoje){
 async function atualizarOcupacaoMesas(){
   const sel = document.getElementById('numeroMesa');
   if (!sel) return;
-  const atual = sel.value;
   const sess = sessaoMesaLocal();
   if (!initFirebase()) return;
   try {
@@ -3612,6 +3629,10 @@ async function atualizarOcupacaoMesas(){
       refMesas ? refMesas.once('value') : Promise.resolve(null),
       fbRef.orderByChild('ts').limitToLast(300).once('value')
     ]);
+    // Lê a mesa escolhida DEPOIS da busca (e antes de reconstruir as
+    // opções): enquanto buscava, a mesa pode ter sido escolhida pelo
+    // QR (?mesa=N) ou pelo cliente — a escolha não pode ser perdida.
+    const atual = sel.value;
     const snapMesas = resultados[0], snapPed = resultados[1];
     const hoje = hojeStr();
     const ocupadas = {};
@@ -3889,26 +3910,116 @@ function atualizarChipMesa(){
   chip.classList.add('show');
   atualizarMesaFab();
 }
+// ---------- PESSOAS NA MESA (mesmo celular) ----------
+// A sessão guarda a lista de pessoas que pedem por este celular
+// (`pessoas`) e quem está pedindo agora (`nome` = pessoa ativa).
+// O nome fica travado depois de salvo; outra pessoa entra pelo "+"
+// (a mesa e a senha já estão salvas — não pede a senha de novo).
+function pessoasSessao(){
+  const s = sessaoMesaLocal();
+  let pessoas = Array.isArray(s.pessoas) ? s.pessoas.filter(p => p && String(p).trim()) : [];
+  if (s.nome && !pessoas.some(p => String(p).toLowerCase() === String(s.nome).toLowerCase())) pessoas.unshift(s.nome);
+  return { nome: s.nome || '', pessoas: pessoas };
+}
+function htmlPessoasChips(){
+  const p = pessoasSessao();
+  if (!p.nome) return '';
+  let html = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center;">';
+  html += '<span style="font-size:12.5px;font-weight:700;">Pedindo como:</span>';
+  p.pessoas.forEach((nome, i) => {
+    html += '<button type="button" class="pessoa-chip' + (nome === p.nome ? ' ativo' : '') + '" onclick="trocarPessoaAtiva(' + i + ')">' + escapeHtml(nome) + '</button>';
+  });
+  html += '<button type="button" class="pessoa-chip" onclick="irParaAdicionarPessoa()">+ Adicionar pessoa</button>';
+  html += '</div>';
+  return html;
+}
 function atualizarHintNome(){
   const hint = document.getElementById('nomeSalvoHint');
   const campo = document.getElementById('nomeCliente');
   if (!hint || !campo) return;
-  hint.style.display = campo.value.trim() ? 'block' : 'none';
+  const sess = sessaoMesaLocal();
+  if (sess.nome && !modoAdmin && !modoGarcom) {
+    // Nome travado: depois de salvo, o cliente não altera mais o nome.
+    campo.value = sess.nome;
+    campo.readOnly = true;
+    campo.classList.add('nome-travado');
+    hint.innerHTML = 'O nome fica salvo neste celular e não pode ser alterado.' + htmlPessoasChips() +
+      '<div id="adicionarPessoaBox" style="display:none;margin-top:4px;">' +
+      '<input id="novaPessoaNome" type="text" placeholder="Nome da outra pessoa" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-family:Inter;font-size:14px;">' +
+      '<button type="button" class="btn-mini primary" style="width:100%;margin-top:6px;" onclick="adicionarPessoa()">Adicionar pessoa</button></div>';
+    hint.style.display = 'block';
+  } else {
+    campo.readOnly = false;
+    campo.classList.remove('nome-travado');
+    hint.style.display = 'none';
+  }
 }
-function trocarNomeCliente(){
-  try { localStorage.removeItem('camisa11mario_cliente_nome'); } catch(e){}
-  try { const s = sessaoMesaLocal(); if (s.nome) { s.nome = ''; localStorage.setItem('camisa11mario_mesa', JSON.stringify(s)); } } catch(e){}
-  const campo = document.getElementById('nomeCliente');
-  campo.value = '';
-  atualizarHintNome();
-  campo.focus();
-  showToast('Digite o nome de quem está pedindo');
+function trocarPessoaAtiva(i){
+  try {
+    const p = pessoasSessao();
+    if (!p.pessoas[i]) return;
+    const s = sessaoMesaLocal();
+    s.nome = p.pessoas[i];
+    localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
+    if (window._pedidoMesaAtual) window._pedidoMesaAtual.nome = s.nome;
+    document.getElementById('nomeCliente').value = s.nome;
+    atualizarHintNome();
+    atualizarChipMesa();
+    if (document.getElementById('pedidoMesaOverlay') && document.getElementById('pedidoMesaOverlay').classList.contains('show')) renderPedidoMesa();
+    showToast('Agora os pedidos vão sair no nome de ' + s.nome);
+  } catch(e){}
+}
+function mostrarAdicionarPessoa(mostrar){
+  const box = document.getElementById('adicionarPessoaBox');
+  if (!box) return;
+  box.style.display = mostrar ? 'block' : 'none';
+  if (mostrar) { const inp = document.getElementById('novaPessoaNome'); if (inp) { inp.value = ''; inp.focus(); } }
+}
+async function adicionarPessoa(){
+  const inp = document.getElementById('novaPessoaNome');
+  const nome = inp ? inp.value.trim() : '';
+  if (!nome) { showToast('Digite o nome da pessoa'); if (inp) inp.focus(); return; }
+  const sess0 = sessaoMesaLocal();
+  // Nome novo nesta mesa e já usado por outro celular? Avisa, como no
+  // primeiro pedido, para não misturar as contas. Nome que já é deste
+  // celular não pergunta (é a mesma pessoa voltando a pedir).
+  if (sess0.mesa && !(sess0.pessoas || []).some(p => String(p).toLowerCase() === nome.toLowerCase())) {
+    const existe = await nomeJaExisteNaMesa(sess0.mesa, nome);
+    if (existe) {
+      const continuar = await perguntarNomeDuplicado(nome, sess0.mesa);
+      if (!continuar) { if (inp) inp.focus(); return; }
+    }
+  }
+  try {
+    const s = sessaoMesaLocal();
+    if (!Array.isArray(s.pessoas)) s.pessoas = [];
+    if (s.nome && !s.pessoas.some(p => String(p).toLowerCase() === String(s.nome).toLowerCase())) s.pessoas.push(s.nome);
+    if (!s.pessoas.some(p => String(p).toLowerCase() === nome.toLowerCase())) s.pessoas.push(nome);
+    s.nome = nome;
+    localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
+    if (window._pedidoMesaAtual) window._pedidoMesaAtual.nome = nome;
+    document.getElementById('nomeCliente').value = nome;
+    mostrarAdicionarPessoa(false);
+    atualizarHintNome();
+    atualizarChipMesa();
+    showToast('Adicionado! Agora os pedidos saem no nome de ' + nome);
+  } catch(e){}
+}
+function irParaAdicionarPessoa(){
+  fecharPedidoMesa();
+  try { document.getElementById('checkoutOverlay').classList.add('show'); } catch(e){}
+  try { atualizarOcupacaoMesas(); atualizarHintNome(); } catch(e){}
+  selecionarTipo('mesa');
+  const sess = sessaoMesaLocal();
+  if (sess.nome) mostrarAdicionarPessoa(true);
+  else { const c = document.getElementById('nomeCliente'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.focus(); } }
 }
 async function trocarIdentidade(){
-  const ok = await pedirConfirmacao('Trocar de mesa?', 'Você vai sair da mesa atual. Os pedidos que você já fez continuam na mesa antiga — para pedir de novo, entre com seu nome e a mesa nova.', 'Sim, trocar de mesa');
+  const ok = await pedirConfirmacao('Trocar de mesa?', 'Você vai sair da mesa atual. Os pedidos que você já fez continuam na mesa antiga. Seu nome continua o mesmo — só a mesa muda. Na mesa nova, a senha será pedida se ela tiver uma.', 'Sim, trocar de mesa');
   if (!ok) return;
-  try { localStorage.removeItem('camisa11mario_mesa'); } catch(e){}
-  document.getElementById('nomeCliente').value = '';
+  // Troca só a mesa (e a senha da mesa antiga); o nome travado e as
+  // pessoas deste celular continuam os mesmos.
+  try { const s = sessaoMesaLocal(); delete s.mesa; delete s.senha; localStorage.setItem('camisa11mario_mesa', JSON.stringify(s)); } catch(e){}
   document.getElementById('senhaMesaInput').value = '';
   tipoPedido = null;
   document.querySelectorAll('.tipo-btn[data-tipo]').forEach(b => b.classList.remove('active'));
@@ -3918,7 +4029,7 @@ async function trocarIdentidade(){
   atualizarChipMesa();
   atualizarHintNome();
   irParaIdentidadeMesa();
-  showToast('Pronto — digite seu nome e a mesa de novo');
+  showToast('Pronto — escolha a mesa nova (seu nome continua o mesmo)');
 }
 
 // Leva o cliente para os campos de nome/mesa (ficam no checkout) para ele
@@ -3928,7 +4039,7 @@ function irParaIdentidadeMesa(){
   try { document.getElementById('checkoutOverlay').classList.add('show'); } catch(e){}
   try { atualizarOcupacaoMesas(); atualizarHintNome(); } catch(e){}
   selecionarTipo('mesa');
-  setTimeout(() => { const c = document.getElementById('nomeCliente'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.focus(); } }, 150);
+  setTimeout(() => { const sess = sessaoMesaLocal(); const c = sess.nome ? document.getElementById('numeroMesa') : document.getElementById('nomeCliente'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.focus(); } }, 150);
 }
 
 async function nomeJaExisteNaMesa(mesa, nome){
