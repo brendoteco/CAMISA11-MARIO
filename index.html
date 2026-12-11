@@ -304,7 +304,8 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
   display:flex;align-items:center;justify-content:center;padding:0 4px;
   box-shadow:0 2px 8px rgba(0,0,0,.3);
 }
-.mesa-fab.indo{left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:576px;height:auto;min-height:60px;border-radius:16px;font-size:18px;font-weight:800;padding:12px 16px;background:linear-gradient(135deg,#16a34a,#15803d);text-align:center;}
+#mesaFabAviso{display:none;}
+.mesa-fab.indo{left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:576px;height:auto;min-height:60px;border-radius:16px;font-size:18px;font-weight:800;padding:12px 76px 12px 16px;background:linear-gradient(135deg,#16a34a,#15803d);text-align:center;}
 .mesa-fab.indo:active{transform:translateX(-50%) scale(.97);}
 .mesa-fab.indo .fa-chair,.mesa-fab.indo .mesa-fab-num{display:none;}
 .mesa-fab.indo #mesaFabAviso{display:block;}
@@ -632,7 +633,7 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 </button>
 
 <!-- BOLA FLUTUANTE DA MESA (cliente) -->
-<button class="mesa-fab" id="mesaFab" onclick="abrirPedidoMesa()" aria-label="Ver o pedido da mesa"><i class="fa-solid fa-chair"></i><span class="mesa-fab-num" id="mesaFabNum"></span><span id="mesaFabAviso" style="display:none;"></span></button>
+<button class="mesa-fab" id="mesaFab" onclick="abrirPedidoMesa()" aria-label="Ver o pedido da mesa"><i class="fa-solid fa-chair"></i><span class="mesa-fab-num" id="mesaFabNum"></span><span id="mesaFabAviso"></span></button>
 
 <a class="whatsapp-float" href="https://wa.me/5561994149698" target="_blank" rel="noopener noreferrer" aria-label="Falar com atendente">
   <i class="fab fa-whatsapp"></i>
@@ -3031,7 +3032,7 @@ function renderPedidoMesa(){
     html += '</div>';
   });
   html += '<div class="pedido-total"><span>Total da mesa</span><span>' + formatMoney(totalMesa) + '</span></div>';
-  if (contaPedida) html += '<div style="margin-top:10px;font-size:13px;color:#ffb020;">🧾 Conta já pedida — ' + (contaIndoPor ? 'o garçom ' + escapeHtml(contaIndoPor) + ' está a caminho!' : 'o garçom está a caminho!') + '</div>';
+  if (contaPedida) html += '<div style="margin-top:12px;font-size:17px;font-weight:800;color:#052e00;background:#4be38a;border-radius:10px;padding:10px 12px;text-align:center;">🧾 Conta já pedida — ' + (contaIndoPor ? 'o garçom ' + escapeHtml(contaIndoPor) + ' está a caminho!' : 'o garçom está a caminho!') + '</div>';
   box.innerHTML = html;
   footer.style.display = 'block';
   if (btnConta) btnConta.style.display = contaPedida ? 'none' : 'block';
