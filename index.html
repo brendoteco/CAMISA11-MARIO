@@ -488,7 +488,10 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 /* Pronto no garçom: cozinha (âmbar) e churrasco (vermelho) — cores diferentes para distinguir de relance */
 .pronto-cozinha{color:#FFB020;font-weight:700;}
 .pronto-churrasco{color:#FF5252;font-weight:700;}
-.pronto-completo{color:#4be38a;font-weight:800;}
+.pronto-completo{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:11px 8px;border-radius:10px;background:#16a34a;color:#fff;font-size:16px;font-weight:800;text-align:center;}
+.pedido-card.destaque-garcom .pedido-obs.pronto-completo{background:#052e00;color:#fff;}
+.pronto-incompleto{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:11px 8px;border-radius:10px;background:#b45309;color:#fff;font-size:16px;font-weight:800;text-align:center;}
+.pedido-card.destaque-garcom .pedido-obs.pronto-incompleto{background:#7c2d12;color:#fff;}
 .pedido-total{display:flex;justify-content:space-between;font-family:'Oswald';font-size:17px;color:var(--gold);margin-top:10px;border-top:1px solid var(--line);padding-top:8px;}
 .pedido-acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
 .btn-mini{flex:1;min-width:80px;padding:11px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:12.5px;font-weight:700;cursor:pointer;font-family:'Inter';}
@@ -3099,6 +3102,22 @@ function detalhesEspetosProntos(p){
 function detalhesMarmitasProntas(p){
   return detalhesProntosPendentes(p, 'cozinhaProntoItens', 'cozinhaPronto', dividirPedido(p).marmitas);
 }
+function detalhesFaltamPreparo(p){
+  const partes = dividirPedido(p);
+  const lista = [];
+  [['espetos', 'churrasqueiroProntoItens', 'churrasqueiroPronto'], ['marmitas', 'cozinhaProntoItens', 'cozinhaPronto']].forEach(([campo, mapaCampo, flagCampo]) => {
+    const tot = {};
+    partes[campo].forEach(i => { const nm = String(i.nome || '').trim(); if (nm) tot[nm] = (tot[nm] || 0) + (Number(i.qtd) || 0); });
+    const tudoPronto = p.status === 'pronto' || p[flagCampo];
+    const mapa = tudoPronto ? null : (p[mapaCampo] || {});
+    Object.keys(tot).sort().forEach(nm => {
+      const pronto = tudoPronto ? tot[nm] : (Number(mapa[nm]) || 0);
+      const falta = tot[nm] - pronto;
+      if (falta > 0) lista.push(falta + 'x ' + nm);
+    });
+  });
+  return lista.join(', ');
+}
 function totaisItensPedido(p){
   const partes = dividirPedido(p);
   const t = {};
@@ -4733,6 +4752,8 @@ function renderGarcom(){
     const entregue = p.status === 'entregue';
     const comigo = p.garcom && p.garcom === garcomLogado;
     const comOutro = p.garcom && p.garcom !== garcomLogado;
+    const pedidoCompleto = !entregue && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p) || partesGarcom.garcom.length) && marmitasProntas(p) && espetosProntos(p);
+    const faltamPreparo = (!entregue && !pedidoCompleto) ? detalhesFaltamPreparo(p) : '';
     return '<div class="pedido-card ' + (p.status === 'novo' ? 'novo' : '') + (p._key === pedidoDestaqueGarcom ? ' destaque-garcom' : '') + '" data-key="' + p._key + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">Pedido #' + (p.num || '') + ' · ' + tipoTxt + '</div>' +
       '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + (p.ts ? ' · <span data-espera-ts="' + p.ts + VERMELHO + '⏱️ ' + tempoEsperaTxt(p.ts) + '</span>' : '') + '</div></div>' +
@@ -4745,12 +4766,14 @@ function renderGarcom(){
       (!entregue && detalhesEntregues(p) ? '<div class="pedido-obs" style="color:#16a34a;">✅ Já entregue: ' + escapeHtml(detalhesEntregues(p)) + '</div>' : '') +
       (!entregue && detalhesMarmitasProntas(p) ? '<div class="pedido-obs pronto-cozinha">🍲 Marmitas prontas: ' + escapeHtml(detalhesMarmitasProntas(p)) + (p.cozinhaPor ? ' — feitas por <b>' + escapeHtml(p.cozinhaPor) + '</b>' : '') + '</div>' : '') +
       (!entregue && detalhesEspetosProntos(p) ? '<div class="pedido-obs pronto-churrasco">🥩 Espetinhos prontos: ' + escapeHtml(detalhesEspetosProntos(p)) + (p.churrasqueiroPor ? ' — feitos por <b>' + escapeHtml(p.churrasqueiroPor) + '</b>' : '') + '</div>' : '') +
-      (!entregue && (detalhesMarmitasProntas(p) || detalhesEspetosProntos(p) || partesGarcom.garcom.length) && marmitasProntas(p) && espetosProntos(p) ? '<div class="pedido-obs pronto-completo">✅ Pedido completo — pode buscar</div>' : '') +
       '<div class="pedido-acoes">' +
       (!entregue && !comOutro ? '<button class="btn-mini primary" onclick="aceitarPedidoGarcom(\'' + p._key + '\')">Deixa comigo</button>' : '') +
       (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">Entreguei</button>' : '') +
       (comOutro && !entregue ? '<span style="font-size:12px;color:var(--ash);align-self:center;">Está com ' + escapeHtml(p.garcom) + '</span>' : '') +
-      '</div></div>';
+      '</div>' +
+      (pedidoCompleto ? '<div class="pedido-obs pronto-completo">✅ Pedido completo — pode buscar</div>' : '') +
+      (faltamPreparo ? '<div class="pedido-obs pronto-incompleto">⚠️ Pedido incompleto — faltam: ' + escapeHtml(faltamPreparo) + '</div>' : '') +
+      '</div>';
   }).join('');
 }
 async function aceitarPedidoGarcom(key){
