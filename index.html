@@ -1706,7 +1706,10 @@ async function enviarPedido(){
     feitoPor: modoGarcom ? (nomeAtivo || '') : null
   };
   salvarPedidoFirebase(pedido);
-  if (tipoPedido === 'mesa' && !modoAdmin && !modoGarcom) salvarSessaoMesaLocal(document.getElementById('numeroMesa').value, (document.getElementById('senhaMesaInput').value || '').trim());
+  if (!modoAdmin && !modoGarcom) {
+    if (tipoPedido === 'mesa') salvarSessaoMesaLocal(document.getElementById('numeroMesa').value, (document.getElementById('senhaMesaInput').value || '').trim());
+    else salvarNomeSessaoLocal();
+  }
   if (!modoAdmin && !modoGarcom && nome) { try { localStorage.setItem('camisa11mario_cliente_nome', nome); } catch(e){} }
   if (!modoAdmin && !modoGarcom && tipoPedido === 'entrega') { const end = (document.getElementById('enderecoEntrega').value || '').trim(); if (end) { try { localStorage.setItem('camisa11mario_cliente_endereco', end); } catch(e){} } }
   if (!modoAdmin && !modoGarcom) {
@@ -2876,6 +2879,20 @@ function salvarSessaoMesaLocal(mesa, senha){
       if (!s.pessoas.some(p => String(p).toLowerCase() === s.nome.toLowerCase())) s.pessoas.push(s.nome);
     }
     if (senha) s.senha = senha;
+    localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
+  } catch(e){}
+}
+// Retirada/entrega: guarda só o nome (travado) na sessão, sem tocar na
+// mesa nem na senha — o cliente pede de novo com o mesmo nome, sem
+// redigitar, e o nome fica travado como na mesa.
+function salvarNomeSessaoLocal(){
+  try {
+    const nome = (document.getElementById('nomeCliente').value || '').trim();
+    if (!nome) return;
+    const s = sessaoMesaLocal();
+    s.nome = nome;
+    if (!Array.isArray(s.pessoas)) s.pessoas = [];
+    if (!s.pessoas.some(p => String(p).toLowerCase() === nome.toLowerCase())) s.pessoas.push(nome);
     localStorage.setItem('camisa11mario_mesa', JSON.stringify(s));
   } catch(e){}
 }
@@ -4057,7 +4074,9 @@ function irParaAdicionarPessoa(){
   fecharPedidoMesa();
   try { document.getElementById('checkoutOverlay').classList.add('show'); } catch(e){}
   try { atualizarOcupacaoMesas(); atualizarHintNome(); } catch(e){}
-  selecionarTipo('mesa');
+  // Só vai para o tipo mesa se o cliente está numa mesa; quem pede
+  // retirada/entrega continua no tipo dele — o "+" só adiciona a pessoa.
+  if (sessaoMesaLocal().mesa) selecionarTipo('mesa');
   const sess = sessaoMesaLocal();
   if (sess.nome) mostrarAdicionarPessoa(true);
   else { const c = document.getElementById('nomeCliente'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.focus(); } }
