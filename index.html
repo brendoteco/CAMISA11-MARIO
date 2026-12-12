@@ -478,6 +478,13 @@ button.selo-nao-pago{cursor:pointer;}
 .filter-btn{flex-shrink:0;padding:9px 15px;border-radius:100px;border:1px solid var(--line);background:var(--surface);color:var(--ash);font-size:12.5px;font-weight:600;font-family:'Inter';cursor:pointer;white-space:nowrap;}
 .filter-btn.active{background:linear-gradient(135deg,var(--ember),var(--ember-dark));color:#fff;border-color:transparent;}
 .pedido-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
+.cronometro-pedido{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12.5px;font-weight:800;white-space:nowrap;vertical-align:middle;}
+.cronometro-pedido.cron-verde{background:rgba(37,211,102,.18);color:#4be38a;}
+.cronometro-pedido.cron-amarelo{background:rgba(255,176,32,.20);color:#ffb020;}
+.cronometro-pedido.cron-vermelho{background:#dc2626;color:#fff;animation:cronPulsoPedido 1s ease-in-out infinite;}
+.cronometro-pedido.cron-finalizado{background:rgba(255,255,255,.08);color:var(--ash);}
+@keyframes cronPulsoPedido{0%,100%{opacity:1;}50%{opacity:.55;}}
+.presenca-faixa-admin{background:rgba(37,211,102,.16);border:1px solid rgba(37,211,102,.55);color:#d1fae5;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:700;font-size:14px;text-align:center;}
 .pedido-card.novo{border-color:var(--ember);box-shadow:0 0 0 1px var(--ember);}
 .pedido-card.destaque-garcom{background:#39ff14;border:2px solid #00c853;box-shadow:0 0 22px rgba(57,255,20,.8);}
 .pedido-card.destaque-garcom .pedido-num,.pedido-card.destaque-garcom .pedido-itens,.pedido-card.destaque-garcom .pedido-obs{color:#052e00;}
@@ -761,6 +768,7 @@ button.selo-nao-pago{cursor:pointer;}
   </div>
   <div class="admin-body">
     <button id="alertaNovoPedido" class="alerta-novo-pedido pisca-verde" style="display:none;" onclick="verNovoPedido()">🔔 Novo pedido! Toque para ver</button>
+    <div id="presencaFaixaAdmin" class="presenca-faixa-admin" style="display:none;"></div>
     <div id="alertaVirada" style="display:none;margin-bottom:12px;"></div>
     <div class="admin-stats">
       <div class="stat-box"><b id="statNovos">0</b><span>novos</span></div>
@@ -845,6 +853,11 @@ button.selo-nao-pago{cursor:pointer;}
         </div>
         <button class="btn-mini" onclick="salvarSenhaAssinatura()" style="width:100%;margin-bottom:8px;">Salvar senha de liberação</button>
         <button class="btn-primary" onclick="liberarAssinaturaAdmin()" style="width:100%;"><i class="fa-solid fa-unlock"></i> Liberar por 30 dias</button>
+      </div>
+      <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
+        <div class="rota-label">👀 Clientes olhando o cardápio</div>
+        <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;"><input type="checkbox" id="presencaSomToggle" checked style="width:18px;height:18px;accent-color:var(--ember);"> 🔊 Bipar quando um cliente entrar no cardápio</label>
+        <p style="color:var(--ash);font-size:12px;line-height:1.5;">No topo do painel aparece quantos clientes estão olhando o cardápio agora (só olhando, com item no carrinho ou finalizando). Só o admin vê.</p>
       </div>
       <div id="cfgEquipe"></div>
       <div class="rota-label">Impressoras Bluetooth — uma para cada lugar</div>
@@ -1444,6 +1457,7 @@ function adicionarOuIncrementar(cartId, baseId, nome, preco, delta){
     if (linha.qtd <= 0) cart = cart.filter(i => i.cartId !== cartId);
   }
   salvarCarrinho();
+  try { atualizarEtapaPresencaCliente(); } catch(e){}
 }
 
 function ajustarSimples(id, delta){
@@ -1463,6 +1477,7 @@ function ajustarPorCartId(cartId, delta){
   renderMenu();
   atualizarFab();
   renderCart();
+  try { atualizarEtapaPresencaCliente(); } catch(e){}
 }
 
 // ---- escolha do espetinho para as jantinhas ----
@@ -1560,6 +1575,7 @@ function abrirCheckout(){
   fecharCart();
   renderCart();
   document.getElementById('checkoutOverlay').classList.add('show');
+  try { atualizarEtapaPresencaCliente(); } catch(e){}
   atualizarOcupacaoMesas();
   atualizarHintNome();
   atualizarHintEndereco();
@@ -1573,7 +1589,7 @@ function atualizarHintEndereco(){
     if (hint) hint.style.display = salvo ? '' : 'none';
   } catch(e){}
 }
-function fecharCheckout(){ document.getElementById('checkoutOverlay').classList.remove('show'); }
+function fecharCheckout(){ document.getElementById('checkoutOverlay').classList.remove('show'); try { atualizarEtapaPresencaCliente(); } catch(e){} }
 function abrirQrCardapio(){ document.getElementById('qrCardapioOverlay').classList.add('show'); }
 function fecharQrCardapio(){ document.getElementById('qrCardapioOverlay').classList.remove('show'); }
 
@@ -2017,6 +2033,7 @@ function mudarStatusPedido(key, status){
     p.status = status;
     // O admin marcou o pedido inteiro como entregue: tudo conta como entregue.
     if (status === 'entregue') {
+      if (!p.entregueEm) p.entregueEm = Date.now();
       const m = {};
       const partes = dividirPedido(p);
       [partes.espetos, partes.marmitas, partes.garcom].forEach(arr => arr.forEach(i => {
@@ -2027,7 +2044,7 @@ function mudarStatusPedido(key, status){
     renderAdmin();
   }
   if (!initFirebase()) return;
-  try { const u = { status: status }; if (status === 'entregue' && p && p.garcomEntregueItens) u.garcomEntregueItens = p.garcomEntregueItens; fbRef.child(key).update(u); } catch(e){}
+  try { const u = { status: status }; if (status === 'entregue' && p && p.garcomEntregueItens) u.garcomEntregueItens = p.garcomEntregueItens; if (status === 'entregue' && p && p.entregueEm) u.entregueEm = p.entregueEm; fbRef.child(key).update(u); } catch(e){}
 }
 
 async function cancelarPedido(key){
@@ -2358,7 +2375,7 @@ function renderAdmin(){
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
     return '<div class="pedido-card ' + (p.status === 'novo' ? 'novo' : '') + '" data-key="' + p._key + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">Pedido #' + (p.num || '') + ' · ' + tipoTxt + '</div>' +
-      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + ' ' + (p.data || '') + (p.origem === 'admin' ? ' · feito no balcão' : '') + (p.origem === 'garcom' ? ' · pedido pelo garçom ' + escapeHtml(p.feitoPor || '') : '') + (p.ts ? ' · <span data-espera-ts="' + p.ts + VERMELHO + '⏱️ ' + tempoEsperaTxt(p.ts) + '</span>' : '') + '</div></div>' +
+      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + ' ' + (p.data || '') + (p.origem === 'admin' ? ' · feito no balcão' : '') + (p.origem === 'garcom' ? ' · pedido pelo garçom ' + escapeHtml(p.feitoPor || '') : '') + (htmlCronometroPedido(p) ? ' · ' + htmlCronometroPedido(p) : '') + '</div></div>' +
       '<span class="status-badge status-' + p.status + '">' + statusLabel(p.status) + '</span></div>' +
       '<div class="pedido-itens">' + itensHtml + '</div>' +
       (p.obs ? '<div class="pedido-obs">📝 ' + escapeHtml(p.obs) + '</div>' : '') +
@@ -2411,6 +2428,7 @@ function entrarAdmin(){
   } catch(e){}
   document.body.style.overflow = 'hidden';
   iniciarEscutaAdmin();
+  iniciarPresencaAdmin();
   iniciarEscutaMesas();
   renderAdmin();
   verificarViradaAdmin();
@@ -2420,6 +2438,7 @@ function entrarAdmin(){
 }
 function sairAdmin(){
   adminLogado = false;
+  try { atualizarPresencaAdmin(); sincronizarPresencaCliente(); } catch(e){}
   document.getElementById('adminView').classList.remove('show');
   verificarAssinatura();
   document.body.style.overflow = '';
@@ -3122,7 +3141,7 @@ function renderMeuPedido(){
   meus.forEach(p => {
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
     html += '<div style="margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px;"><div style="font-size:12px;color:var(--ash);">Pedido #' + (p.num || '') + ' · ' + tipoTxt + ' · ' + (p.hora || '') + '</div>';
-    if (p.ts) html += '<div style="font-size:13px;margin:4px 0;color:var(--ash);">Tempo de espera: <span data-espera-ts="' + p.ts + '" style="color:#dc2626;font-weight:700;font-size:15px;">⏱️ ' + tempoEsperaTxt(p.ts) + '</span></div>';
+    if (htmlCronometroPedido(p)) html += '<div style="font-size:13px;margin:4px 0;color:var(--ash);">Tempo de espera: ' + htmlCronometroPedido(p) + '</div>';
     html += statusClientePedido(p);
     (p.itens || []).forEach(i => { html += '<div style="font-size:13px;">' + i.qtd + 'x ' + escapeHtml(i.nome) + ' — ' + formatMoney(i.preco * i.qtd) + '</div>'; });
     html += '<div style="font-size:13px;font-weight:800;margin-top:4px;">Total: ' + formatMoney(p.total || 0) + '</div></div>';
@@ -4633,21 +4652,8 @@ function dividirPedido(p){
 }
 const VERDE = '<span style="color:#16a34a;font-weight:700;font-size:15px">';
 const VERMELHO = '" style="color:#dc2626;font-weight:700;font-size:15px">';
-function tempoEsperaTxt(ts){
-  ts = Number(ts) || 0;
-  if (!ts) return '';
-  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const seg = s % 60;
-  const mm = String(m).padStart(2, '0');
-  const ss = String(seg).padStart(2, '0');
-  return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
-}
-function atualizarTemposEspera(){
-  document.querySelectorAll('[data-espera-ts]').forEach(el => { const ts = Number(el.dataset.esperaTs) || 0; if (ts) el.textContent = '⏱️ ' + tempoEsperaTxt(ts); });
-}
-setInterval(atualizarTemposEspera, 1000);
+// O cronômetro do pedido (selo com faixas de cor) fica no bloco
+// CRONÔMETRO + PRESENÇA, antes do INIT.
 
 // ---------- WHATSAPP POR DESTINO ----------
 function textoRotaWhats(p, destino){
@@ -5155,7 +5161,7 @@ function renderGarcom(){
     const faltamPreparo = (!entregue && !pedidoCompleto) ? detalhesFaltamPreparo(p) : '';
     return '<div class="pedido-card ' + (p.status === 'novo' ? 'novo' : '') + (p._key === pedidoDestaqueGarcom ? ' destaque-garcom' : '') + '" data-key="' + p._key + '">' +
       '<div class="pedido-head"><div><div class="pedido-num">Pedido #' + (p.num || '') + ' · ' + tipoTxt + '</div>' +
-      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + (p.ts ? ' · <span data-espera-ts="' + p.ts + VERMELHO + '⏱️ ' + tempoEsperaTxt(p.ts) + '</span>' : '') + '</div></div>' +
+      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + (htmlCronometroPedido(p) ? ' · ' + htmlCronometroPedido(p) : '') + '</div></div>' +
       '<span class="status-badge status-' + p.status + '">' + statusLabel(p.status) + '</span></div>' +
       '<div class="pedido-itens">' + itensHtml + '</div>' +
       (p.obs ? '<div class="pedido-obs">📝 ' + escapeHtml(p.obs) + '</div>' : '') +
@@ -5301,7 +5307,7 @@ function renderParteView(papel){
     const comOutro = por && por !== nomeAtivo;
     return '<div class="pedido-card">' +
       '<div class="pedido-head"><div><div class="pedido-num">Pedido #' + (p.num || '') + ' · ' + tipoTxt + '</div>' +
-      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + (p.ts ? ' · <span data-espera-ts="' + p.ts + VERMELHO + '⏱️ ' + tempoEsperaTxt(p.ts) + '</span>' : '') + '</div></div>' +
+      '<div class="pedido-hora">' + escapeHtml(p.nome || '') + ' · ' + VERDE + (p.hora || '') + '</span>' + (htmlCronometroPedido(p) ? ' · ' + htmlCronometroPedido(p) : '') + '</div></div>' +
       '<span class="status-badge ' + (pronto ? 'status-pronto' : 'status-novo') + '">' + (pronto ? 'Pronto' : 'A preparar') + '</span></div>' +
       '<div class="pedido-itens">' + itensHtml + '</div>' +
       (p.obs ? '<div class="pedido-obs">📝 ' + escapeHtml(p.obs) + '</div>' : '') +
@@ -5443,6 +5449,293 @@ document.getElementById('equipeLoginOverlay').addEventListener('click', e => { i
 atualizarBotaoEquipe();
 
 
+
+// ==========================================
+// CRONÔMETRO POR PEDIDO + CLIENTES OLHANDO O CARDÁPIO AGORA
+// Cronômetro: selo contando desde que o pedido chegou (ts),
+// verde até 15 min, amarelo de 15 a 30 min, vermelho (pulsando)
+// acima de 30 min. Um único intervalo atualiza só os selos, sem
+// re-renderizar as listas. Não vai para impressão nem WhatsApp.
+// Presença: cliente no cardápio registra sessão em
+// camisa11mario/presenca/<id> com etapa e heartbeat; só o admin vê a
+// faixa com quantos estão olhando agora. Equipe/admin logados
+// não contam. Sem nome/telefone/IP; falha é silenciosa.
+// ==========================================
+const CRON_AMARELO_MIN = 15;
+const CRON_VERMELHO_MIN = 30;
+
+function formatarDuracaoCronometro(ms){
+  const totalSeg = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  const min = Math.floor(totalSeg / 60);
+  const seg = totalSeg % 60;
+  if (min < 60) return String(min).padStart(2, '0') + ':' + String(seg).padStart(2, '0');
+  return Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0');
+}
+function faixaCronometroPedido(ms){
+  const min = (Number(ms) || 0) / 60000;
+  if (min > CRON_VERMELHO_MIN) return 'cron-vermelho';
+  if (min >= CRON_AMARELO_MIN) return 'cron-amarelo';
+  return 'cron-verde';
+}
+// Selo do cronômetro do pedido. Aberto: conta ao vivo. Entregue:
+// mostra quanto levou, se o horário de entrega estiver guardado.
+// Cancelado ou sem horário válido: nada.
+function htmlCronometroPedido(p){
+  if (!p || p.status === 'cancelado') return '';
+  const ts = Number(p.ts) || 0;
+  if (!ts || !isFinite(ts)) return '';
+  if (p.status === 'entregue') {
+    const fim = Number(p.entregueEm) || 0;
+    if (!fim || fim < ts) return '';
+    return '<span class="cronometro-pedido cron-finalizado" title="Tempo total até entregar">⏱️ levou ' + formatarDuracaoCronometro(fim - ts) + '</span>';
+  }
+  const inicio = Math.min(ts, Date.now());
+  const decorrido = Date.now() - inicio;
+  return '<span class="cronometro-pedido ' + faixaCronometroPedido(decorrido) + '" data-cron-inicio="' + inicio + '" title="Tempo desde que o pedido chegou">⏱️ ' + formatarDuracaoCronometro(decorrido) + '</span>';
+}
+function atualizarCronometrosPedido(){
+  try {
+    const els = document.querySelectorAll('.cronometro-pedido[data-cron-inicio]');
+    if (!els.length) return;
+    const agora = Date.now();
+    els.forEach(el => {
+      const inicio = Number(el.getAttribute('data-cron-inicio'));
+      if (!isFinite(inicio) || inicio <= 0) return;
+      const decorrido = agora - inicio;
+      const texto = '⏱️ ' + formatarDuracaoCronometro(decorrido);
+      if (el.textContent !== texto) el.textContent = texto;
+      const faixa = faixaCronometroPedido(decorrido);
+      if (!el.classList.contains(faixa)) {
+        el.classList.remove('cron-verde', 'cron-amarelo', 'cron-vermelho');
+        el.classList.add(faixa);
+      }
+    });
+  } catch(e){}
+}
+setInterval(atualizarCronometrosPedido, 1000);
+
+// ---------- PRESENÇA DO CLIENTE (quem está olhando o cardápio) ----------
+const PRESENCA_NODE = 'camisa11mario/presenca';
+let presencaIdSessao = null;
+let presencaRefCliente = null;
+let presencaEtapaAtual = null;
+let presencaRegistrada = false;
+let presencaClienteIniciada = false;
+
+function ehEquipeOuAdminPresenca(){
+  try { return !!(adminLogado || papelAtivo || modoAdmin || modoGarcom); } catch(e){ return false; }
+}
+function etapaPresencaCliente(){
+  try {
+    const co = document.getElementById('checkoutOverlay');
+    if (co && co.classList.contains('show')) return 'finalizando';
+  } catch(e){}
+  try { if (cart && cart.length) return 'carrinho'; } catch(e){}
+  return 'olhando';
+}
+function idPresencaSessao(){
+  try {
+    let id = sessionStorage.getItem('camisa11mario_presenca_id');
+    if (!id) {
+      id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem('camisa11mario_presenca_id', id);
+    }
+    return id;
+  } catch(e){
+    return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+}
+function carimboServidorPresenca(){
+  try {
+    if (typeof firebase !== 'undefined' && firebase.database && firebase.database.ServerValue) return firebase.database.ServerValue.TIMESTAMP;
+  } catch(e){}
+  return Date.now();
+}
+function registrarPresencaCliente(){
+  try {
+    if (ehEquipeOuAdminPresenca()) return;
+    if (!initFirebase() || !presencaIdSessao) return;
+    presencaRefCliente = firebase.database().ref(PRESENCA_NODE + '/' + presencaIdSessao);
+    try { presencaRefCliente.onDisconnect().remove(); } catch(e){}
+    presencaEtapaAtual = etapaPresencaCliente();
+    presencaRefCliente.set({ etapa: presencaEtapaAtual, entrouEm: carimboServidorPresenca(), heartbeat: carimboServidorPresenca() }).catch(() => {});
+    presencaRegistrada = true;
+  } catch(e){}
+}
+function removerPresencaCliente(){
+  try { if (presencaRefCliente) presencaRefCliente.remove().catch(() => {}); } catch(e){}
+  presencaRegistrada = false;
+  presencaEtapaAtual = null;
+}
+function gravarHeartbeatPresenca(){
+  try {
+    if (!presencaRegistrada || !presencaRefCliente || ehEquipeOuAdminPresenca()) return;
+    presencaRefCliente.update({ etapa: presencaEtapaAtual || etapaPresencaCliente(), heartbeat: carimboServidorPresenca() }).catch(() => {});
+  } catch(e){}
+}
+// Chamada quando o carrinho/checkout muda: atualiza a etapa na hora.
+function atualizarEtapaPresencaCliente(){
+  try {
+    if (!presencaRegistrada || !presencaRefCliente || ehEquipeOuAdminPresenca()) return;
+    const etapa = etapaPresencaCliente();
+    if (etapa === presencaEtapaAtual) return;
+    presencaEtapaAtual = etapa;
+    presencaRefCliente.update({ etapa: etapa, heartbeat: carimboServidorPresenca() }).catch(() => {});
+  } catch(e){}
+}
+// Equipe/admin logado não conta como cliente olhando; ao sair da
+// conta, volta a contar. Reconcilia a cada poucos segundos.
+function sincronizarPresencaCliente(){
+  try {
+    if (ehEquipeOuAdminPresenca()) { if (presencaRegistrada) removerPresencaCliente(); return; }
+    if (!presencaRegistrada) registrarPresencaCliente();
+    else atualizarEtapaPresencaCliente();
+  } catch(e){}
+}
+function iniciarPresencaCliente(){
+  try {
+    if (presencaClienteIniciada) return;
+    presencaClienteIniciada = true;
+    presencaIdSessao = idPresencaSessao();
+    sincronizarPresencaCliente();
+    try {
+      if (initFirebase()) firebase.database().ref('.info/connected').on('value', snap => {
+        // Reconectou: o onDisconnect apagou o registro — registra de novo.
+        if (snap && snap.val() && !ehEquipeOuAdminPresenca()) registrarPresencaCliente();
+      });
+    } catch(e){}
+    setInterval(gravarHeartbeatPresenca, 25000);
+    setInterval(sincronizarPresencaCliente, 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) gravarHeartbeatPresenca(); });
+    window.addEventListener('pagehide', removerPresencaCliente);
+    window.addEventListener('beforeunload', removerPresencaCliente);
+  } catch(e){}
+}
+
+// ---------- PRESENÇA NO ADMIN (faixa "clientes olhando agora") ----------
+const PRESENCA_JANELA_MS = 75000;
+const PRESENCA_EXPIRA_MS = 5 * 60 * 1000;
+let presencaDadosAdmin = null;
+let presencaTotalAnteriorAdmin = null; // null = carga inicial
+let presencaUltimoBipAdmin = 0;
+let presencaUltimaLimpezaAdmin = 0;
+let presencaAdminEscutando = false;
+
+function resumirPresencaAdmin(dados, agoraMs){
+  const r = { total: 0, olhando: 0, carrinho: 0, finalizando: 0, expirados: [] };
+  if (!dados || typeof dados !== 'object') return r;
+  const agora = (typeof agoraMs === 'number') ? agoraMs : Date.now();
+  Object.keys(dados).forEach(chave => {
+    const reg = dados[chave] || {};
+    const hb = Number(reg.heartbeat);
+    if (!isFinite(hb) || hb <= 0) {
+      const entrou = Number(reg.entrouEm);
+      if (isFinite(entrou) && entrou > 0 && agora - entrou > PRESENCA_EXPIRA_MS) r.expirados.push(chave);
+      return;
+    }
+    const idade = agora - hb;
+    if (idade > PRESENCA_EXPIRA_MS) { r.expirados.push(chave); return; }
+    if (idade > PRESENCA_JANELA_MS) return; // velho p/ contar, novo p/ apagar
+    r.total++;
+    if (reg.etapa === 'carrinho') r.carrinho++;
+    else if (reg.etapa === 'finalizando') r.finalizando++;
+    else r.olhando++;
+  });
+  return r;
+}
+// Carga inicial nunca avisa; só avisa quando a contagem SOBE;
+// bip no máximo 1 a cada 30s e só com a chave ligada.
+function decidirAvisoPresencaAdmin(anterior, novo, agoraMs, ultimoBipEm, somLigado){
+  if (anterior === null || anterior === undefined) return { avisar: false, bipar: false };
+  if (!(novo > anterior)) return { avisar: false, bipar: false };
+  return { avisar: true, bipar: !!somLigado && (agoraMs - (ultimoBipEm || 0) >= 30000) };
+}
+function somPresencaLigado(){
+  try { return localStorage.getItem('camisa11mario_presenca_som') !== '0'; } catch(e){ return true; }
+}
+function salvarSomPresenca(ligado){
+  try { localStorage.setItem('camisa11mario_presenca_som', ligado ? '1' : '0'); } catch(e){}
+}
+function textoPresencaAdmin(r){
+  if (!r || !r.total) return '';
+  const principal = '👀 ' + r.total + (r.total === 1 ? ' cliente olhando o cardápio agora' : ' clientes olhando o cardápio agora');
+  const partes = [];
+  if (r.olhando) partes.push(r.olhando + ' olhando');
+  if (r.carrinho) partes.push(r.carrinho + ' com item no carrinho');
+  if (r.finalizando) partes.push(r.finalizando + ' finalizando');
+  return principal + (partes.length ? ' · ' + partes.join(' · ') : '');
+}
+function beepPresencaAdmin(){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = 660; g.gain.value = 0.08;
+    o.start(audioCtx.currentTime); o.stop(audioCtx.currentTime + 0.12);
+  } catch(e){}
+}
+function assinaturaBloqueadaPresenca(){
+  try { return !!(ASSINATURA_ATIVA && assinaturaStatus() === 'bloqueado'); } catch(e){ return false; }
+}
+function limparPresencaExpiradaAdmin(expirados, agoraMs){
+  try {
+    if (!expirados || !expirados.length) return;
+    if (agoraMs - presencaUltimaLimpezaAdmin < 120000) return; // no máx. a cada 2 min
+    presencaUltimaLimpezaAdmin = agoraMs;
+    if (!initFirebase()) return;
+    expirados.slice(0, 50).forEach(chave => {
+      firebase.database().ref(PRESENCA_NODE + '/' + chave).remove().catch(() => {});
+    });
+  } catch(e){}
+}
+function atualizarPresencaAdmin(){
+  try {
+    const agora = Date.now();
+    const r = resumirPresencaAdmin(presencaDadosAdmin, agora);
+    const faixa = document.getElementById('presencaFaixaAdmin');
+    // Só o admin vê — e nunca por cima do bloqueio da assinatura.
+    if (!adminLogado || assinaturaBloqueadaPresenca()) {
+      if (faixa) faixa.style.display = 'none';
+      presencaTotalAnteriorAdmin = r.total;
+      return;
+    }
+    const decisao = decidirAvisoPresencaAdmin(presencaTotalAnteriorAdmin, r.total, agora, presencaUltimoBipAdmin, somPresencaLigado());
+    if (decisao.avisar) {
+      showToast(r.total === 1 ? '👀 Um cliente entrou no cardápio' : '👀 ' + r.total + ' clientes olhando o cardápio agora');
+      if (decisao.bipar) { presencaUltimoBipAdmin = agora; beepPresencaAdmin(); }
+    }
+    presencaTotalAnteriorAdmin = r.total;
+    if (faixa) {
+      if (r.total > 0) { faixa.textContent = textoPresencaAdmin(r); faixa.style.display = 'block'; }
+      else faixa.style.display = 'none';
+    }
+    const toggle = document.getElementById('presencaSomToggle');
+    if (toggle) toggle.checked = somPresencaLigado();
+    limparPresencaExpiradaAdmin(r.expirados, agora);
+  } catch(e){}
+}
+function iniciarPresencaAdmin(){
+  try {
+    sincronizarPresencaCliente();
+    if (presencaAdminEscutando) { atualizarPresencaAdmin(); return; }
+    if (!initFirebase()) return;
+    presencaAdminEscutando = true;
+    firebase.database().ref(PRESENCA_NODE).on('value', snap => {
+      presencaDadosAdmin = snap ? snap.val() : null;
+      atualizarPresencaAdmin();
+    }, () => {});
+    // Heartbeat velho sai da contagem mesmo sem mudança no Firebase.
+    setInterval(atualizarPresencaAdmin, 15000);
+    const toggle = document.getElementById('presencaSomToggle');
+    if (toggle) {
+      toggle.checked = somPresencaLigado();
+      toggle.addEventListener('change', e => { e.stopPropagation(); salvarSomPresenca(e.target.checked); });
+    }
+  } catch(e){}
+}
+// ===== FIM CRONÔMETRO + PRESENÇA =====
+
 // ==========================================
 // INIT
 // ==========================================
@@ -5476,6 +5769,7 @@ verificarAssinatura();
 renderTabs();
 renderMenu();
 atualizarFab();
+try { iniciarPresencaCliente(); } catch(e){}
 </script>
 </body>
 </html>
