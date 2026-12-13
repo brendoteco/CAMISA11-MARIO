@@ -847,11 +847,6 @@ button.selo-nao-pago{cursor:pointer;}
         <div class="rota-label">🔑 Assinatura — 2 meses grátis + R$ 199/mês</div>
         <p style="color:var(--ash);font-size:12px;line-height:1.5;">Só o Bruno libera o cliente: confirma o Pix de R$ 199 no Neon e toca em "Liberar por 30 dias" ou digita a senha de liberação no aviso de pagamento.</p>
         <div id="assinaturaInfo" style="font-size:13px;line-height:1.7;margin-bottom:10px;"></div>
-        <div class="field">
-          <label>Senha de liberação (só o Bruno sabe)</label>
-          <input id="cfgAssinaturaSenha" type="text" placeholder="Crie uma senha para liberar o cliente" autocomplete="off">
-        </div>
-        <button class="btn-mini" onclick="salvarSenhaAssinatura()" style="width:100%;margin-bottom:8px;">Salvar senha de liberação</button>
         <button class="btn-primary" onclick="liberarAssinaturaAdmin()" style="width:100%;"><i class="fa-solid fa-unlock"></i> Liberar por 30 dias</button>
       </div>
       <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
@@ -1255,6 +1250,7 @@ const ASSINATURA_VALOR = 199;
 const ASSINATURA_TRIAL_DIAS = 60;
 const ASSINATURA_AVISO_DIAS = 5;
 const ASSINATURA_MES_DIAS = 30;
+const SENHA_LIBERACAO_HASH = '89ad9eddff4a7f5f5acf92e96ad75f4eaa971022cb70a56ff7ceaae481245804'; // senha de liberação do Bruno (só o hash)
 const PIX_COPIA_COLA_199 = "00020126360014br.gov.bcb.pix0114+55619985494085204000053039865406199.005802BR5905Bruno6008Brasilia62150511MENSALIDADE63045464";
 const PIX_QR_199_B64 = "iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQAQMAAAC6caSPAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAC30lEQVR4nO2cO5KkMAyGRU1AyBE4CkfrPhpH4QiEBFRrrZdtdrdm4pF/RR5aH9FfelkMEWxk29jtTV9c/p74vejfH3od5clWDlR+cruBpEJOFYF52gvO4rDLw7U4bBcZS/EESCZExHBNKphyKA6snhPzQaQ/sSmniApIVkQFE+w+W5QgmhkIkP9qrChqF4ezSutHWQL57UjNLzdZWiHPJq9DX/L5JiUB+eUIuxkiDueXx431bogbkFTIXyY5YpHnM/fIv45ABkVMY5JExEJjbK0o9ewST4DkQSS/rJccI4ks9SWuHDm05hRIIqQ8IKkuOHTSqguVENnbymGK2hJIHuRugqkNpno6Ep7Lx/QEZGxEG0+1m3RyRTbA9GxSR1j7Yj5AUiElnqzsPYjWEjHArFNrizlSXQDJhmgIiNpSztpZkFUXLb9Y6iEgoyPlrBrTwKLFZxWb9iCRX+TdrX8BkgJReayRX6wVJUs0NrekrszwyRWQLIjll+sRJcQuCw3dHFtqyxVIKqSNHOWgqyzG1uDgl1l8RosBZGREmxH57RV3nRpGNtHZERqLVrSVo0BSIBo91ssmV7b71OeX7raLCEg2pBtDic1eZEYHakXFEflFDUgeRKLE0UrNKZZb6gJkrMl1yQLIuIhHGD/E5Mp2n1Rj2pNKl7pYxgGSCpHqIjwpFiA1wqz9biTrXegNJBOyne4ZxYbZ5guQ3RXns3sFMjCi+aW1otS9hONzm64rAZIIkVNccmlgic9t3kQxtWbbkQCSDomthppWYgzlV5wxyXyWo0AyIM1scdo3qNmbU64rkRpJgAyPbK6gWIKKnrR2JdGTbqeNr4FkQupXNrXxpHq3Re1jq7YfBSQTEvmlfmWj+rnqWPublAQkDxIFJPkQsg0i1ggpQIA8kM0X3lxst+efml+AZEPUZ/J/2OKBxRPN886iXnECSYNwhAIdQ10RMGZ/vFN0qU0wQAZGYOPaH6uBaHB5zPaHAAAAAElFTkSuQmCC";
 
@@ -1799,7 +1795,7 @@ let autoImprimir = true;
 function senhaAdmin(){ try { return localStorage.getItem('camisa11mario_admin_senha') || SENHA_PADRAO_ADMIN; } catch(e){ return SENHA_PADRAO_ADMIN; } }
 
 // ---------- ASSINATURA / LICENÇA ----------
-let licenca = { inicio: null, pagoAte: null, senha: '' };
+let licenca = { inicio: null, pagoAte: null };
 let licencaRef = null;
 let licencaOuvindo = false;
 function licencaRefGet(){
@@ -1814,7 +1810,7 @@ function carregarLicenca(){
   licencaOuvindo = true;
   ref.on('value', snap => {
     const v = snap.val() || {};
-    licenca = { inicio: v.inicio || licenca.inicio || null, pagoAte: v.pagoAte || null, senha: v.senha || '' };
+    licenca = { inicio: v.inicio || licenca.inicio || null, pagoAte: v.pagoAte || null };
     try { localStorage.setItem('camisa11mario_licenca', JSON.stringify(licenca)); } catch(e){}
     verificarAssinatura();
     if (adminLogado) renderAssinaturaAdmin();
@@ -1850,7 +1846,7 @@ function verificarAssinatura(){
   if (!licenca.inicio) {
     try {
       const salvo = JSON.parse(localStorage.getItem('camisa11mario_licenca') || 'null');
-      if (salvo && salvo.inicio) { licenca.inicio = salvo.inicio; licenca.pagoAte = salvo.pagoAte || null; licenca.senha = salvo.senha || licenca.senha; }
+      if (salvo && salvo.inicio) { licenca.inicio = salvo.inicio; licenca.pagoAte = salvo.pagoAte || null; }
     } catch(e){}
     if (!licenca.inicio) { licenca.inicio = Date.now(); salvarLicenca(); }
   }
@@ -1877,11 +1873,12 @@ async function copiarPixAssinatura(){
   try { await navigator.clipboard.writeText(PIX_COPIA_COLA_199); showToast('Código Pix copiado! Cola no app do banco.'); }
   catch(e){ showToast('Código Pix copiado na tela — copia o texto.'); }
 }
-function liberarAssinatura(){
+async function liberarAssinatura(){
   const inp = document.getElementById('assinaturaSenhaInput');
-  const senha = (inp && inp.value) || '';
-  if (!licenca.senha) { showToast('Senha de liberação ainda não foi definida pelo Bruno.'); return; }
-  if (senha.trim() !== String(licenca.senha).trim()) { showToast('Senha incorreta. Só o Bruno libera o acesso.'); return; }
+  const senha = ((inp && inp.value) || '').trim();
+  let hash = '';
+  try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(senha)); hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); } catch(e) {}
+  if (hash !== SENHA_LIBERACAO_HASH) { showToast('Senha incorreta. Só o Bruno libera o acesso.'); return; }
   licenca.pagoAte = Date.now() + ASSINATURA_MES_DIAS * 86400000;
   salvarLicenca();
   if (inp) inp.value = '';
@@ -1896,13 +1893,6 @@ function liberarAssinaturaAdmin(){
   renderAssinaturaAdmin();
   showToast('Liberado por 30 dias ✅');
 }
-function salvarSenhaAssinatura(){
-  const v = ((document.getElementById('cfgAssinaturaSenha') || {}).value || '').trim();
-  licenca.senha = v;
-  salvarLicenca();
-  renderAssinaturaAdmin();
-  showToast(licenca.senha ? 'Senha de liberação salva.' : 'Senha de liberação removida.');
-}
 function renderAssinaturaAdmin(){
   const box = document.getElementById('assinaturaAdminBox');
   if (!box) return;
@@ -1910,7 +1900,6 @@ function renderAssinaturaAdmin(){
   box.style.display = '';
   const fmt = ts => ts ? new Date(ts).toLocaleDateString('pt-BR') : '—';
   const el = id => document.getElementById(id);
-  if (el('cfgAssinaturaSenha') && document.activeElement !== el('cfgAssinaturaSenha')) el('cfgAssinaturaSenha').value = licenca.senha || '';
   if (el('assinaturaInfo')) el('assinaturaInfo').innerHTML =
     'Início do teste grátis: <b>' + fmt(licenca.inicio) + '</b><br>' +
     'Vencimento: <b>' + fmt(assinaturaVencimento()) + '</b><br>' +
