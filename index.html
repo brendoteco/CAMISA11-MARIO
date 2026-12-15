@@ -2318,7 +2318,7 @@ function renderFinanceiro(){
   const wrap = document.getElementById('adminFinanceiro');
   if (!wrap) return;
   const hoje = hojeStr();
-  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado');
+  const deHoje = pedidosAdmin.filter(p => pedidoVendaHoje(p, hoje) && p.status !== 'cancelado');
   const vendas = deHoje.reduce((s, p) => s + (p.total || 0), 0);
   const nPed = deHoje.length;
   const ticket = nPed ? vendas / nPed : 0;
@@ -2413,8 +2413,9 @@ function renderAdmin(){
     return (b.ts || 0) - (a.ts || 0);
   });
   document.getElementById('statNovos').textContent = deHoje.filter(p => p.status === 'novo').length;
-  document.getElementById('statHoje').textContent = deHoje.filter(p => p.status !== 'cancelado').length;
-  document.getElementById('statTotalHoje').textContent = formatMoney(deHoje.filter(p => p.status !== 'cancelado').reduce((s,p) => s + (p.total || 0), 0));
+  const vendasHoje = pedidosAdmin.filter(p => pedidoVendaHoje(p, hoje) && p.status !== 'cancelado');
+  document.getElementById('statHoje').textContent = vendasHoje.length;
+  document.getElementById('statTotalHoje').textContent = formatMoney(vendasHoje.reduce((s,p) => s + (p.total || 0), 0));
   renderResumoAdmin();
   renderFinanceiro();
   if (!visiveis.length) {
@@ -2729,6 +2730,23 @@ function hojeStr(){ return new Date().toLocaleDateString('pt-BR'); }
 // no Histórico de vendas da aba Financeiro.
 function pedidoAberto(p){ return !!p && p.status !== 'entregue' && p.status !== 'cancelado'; }
 function pedidoVisivelHoje(p, hoje){ return !!p && (p.data === hoje || pedidoAberto(p)); }
+// Dia em que a venda nasceu. Ao continuar/encerrar a virada ou fechar
+// mesa de outro dia, p.data passa para hoje (mesa segue no histórico de
+// contas encerradas de hoje), mas dataVenda guarda o dia original:
+// o Financeiro de hoje zera no período novo e o Histórico de vendas
+// mantém o valor no dia certo, sem duplicar nem sumir.
+function dataVendaPedido(p){ return (p && (p.dataVenda || p.data)) || ''; }
+function pedidoVendaHoje(p, hoje){ return !!p && dataVendaPedido(p) === hoje; }
+function updateMoverDataPedido(p, hoje){
+  const u = { data: hoje };
+  if (p && p.data && p.data !== hoje && !p.dataVenda) u.dataVenda = p.data;
+  return u;
+}
+function moverDataPedidoLocal(p, hoje){
+  if (!p) return;
+  if (p.data && p.data !== hoje && !p.dataVenda) p.dataVenda = p.data;
+  p.data = hoje;
+}
 function pedidosVirada(){
   const hoje = hojeStr();
   return pedidosAdmin.filter(p => pedidoAberto(p) && p.data && p.data !== hoje);
@@ -2755,7 +2773,7 @@ function historicoVendasHtml(){
   const porDia = {};
   pedidosAdmin.forEach(p => {
     if (!p || p.status === 'cancelado') return;
-    const d = p.data || 'sem data';
+    const d = dataVendaPedido(p) || 'sem data';
     if (!porDia[d]) porDia[d] = { total: 0, n: 0 };
     porDia[d].total += (Number(p.total) || 0);
     porDia[d].n += 1;
@@ -2860,16 +2878,16 @@ async function continuarVirada(){
   fecharVirada();
   try {
     if (initFirebase()) {
-      for (const p of pend) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+      for (const p of pend) { try { await fbRef.child(p._key).update(updateMoverDataPedido(p, hoje)); } catch(e){} }
       for (const n of mesas) {
         const ref = getMesasRef();
         if (ref) { try { await ref.child(n).update({ data: hoje }); } catch(e){} }
         const daMesa = pedidosAdmin.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado' && p.data && p.data !== hoje);
-        for (const p of daMesa) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+        for (const p of daMesa) { try { await fbRef.child(p._key).update(updateMoverDataPedido(p, hoje)); } catch(e){} }
       }
     }
   } catch(e){}
-  pedidosAdmin.forEach(p => { if (p && ((pend.indexOf(p) >= 0) || (p.tipo === 'mesa' && mesas.indexOf(String(p.mesa)) >= 0 && p.status !== 'cancelado'))) p.data = hoje; });
+  pedidosAdmin.forEach(p => { if (p && ((pend.indexOf(p) >= 0) || (p.tipo === 'mesa' && mesas.indexOf(String(p.mesa)) >= 0 && p.status !== 'cancelado'))) moverDataPedidoLocal(p, hoje); });
   mesas.forEach(n => { if (mesasState[n]) mesasState[n].data = hoje; });
   _viradaMostrada = '';
   registrarDecisaoVirada('continuar');
@@ -2890,7 +2908,7 @@ async function encerrarVirada(){
       for (const p of pend) { try { await fbRef.child(p._key).update({ status: 'entregue' }); } catch(e){} }
       for (const n of mesas) {
         const daMesa = pedidosAdmin.filter(p => p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado');
-        for (const p of daMesa) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+        for (const p of daMesa) { try { await fbRef.child(p._key).update(updateMoverDataPedido(p, hoje)); } catch(e){} }
       }
       const ref = getMesasRef();
       if (ref) for (const n of mesas) { try { await ref.child(n).set({ data: hoje, fechada: true, fechadaEm: Date.now() }); } catch(e){} }
@@ -2898,7 +2916,7 @@ async function encerrarVirada(){
   } catch(e){}
   pend.forEach(p => { p.status = 'entregue'; });
   mesas.forEach(n => {
-    pedidosAdmin.forEach(p => { if (p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado') p.data = hoje; });
+    pedidosAdmin.forEach(p => { if (p && p.tipo === 'mesa' && String(p.mesa) === String(n) && p.status !== 'cancelado') moverDataPedidoLocal(p, hoje); });
     if (mesasState[n]) { mesasState[n].fechada = true; mesasState[n].fechadaEm = Date.now(); mesasState[n].data = hoje; }
   });
   _viradaMostrada = '';
@@ -3703,16 +3721,17 @@ async function encerrarMesaPaga(){
   if (d.falta > 0.005) { showToast('Ainda falta ' + formatMoney(d.falta) + ' para fechar a conta'); return; }
   const ref = getMesasRef();
   const hoje = hojeStr();
-  const pedidosMesa = pedidosDaMesa(d.n, hoje).filter(p => p.status !== 'entregue');
+  const todosMesaPaga = pedidosDaMesa(d.n, hoje);
+  const pedidosMesa = todosMesaPaga.filter(p => p.status !== 'entregue');
   try {
     const mesa = mesasState[d.n] || {};
     if (ref) await ref.child(d.n).set({ data: hoje, fechada: true, fechadaEm: Date.now(), pago: true, pagoPor: garcomLogado || 'admin', pagamentos: mesa.pagamentos || null });
     if (initFirebase()) {
       for (const p of pedidosMesa) { try { await fbRef.child(p._key).update({ status: 'entregue' }); } catch(e){} }
-      for (const p of pedidosDaMesa(d.n, hoje)) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+      for (const p of todosMesaPaga) { try { await fbRef.child(p._key).update(updateMoverDataPedido(p, hoje)); } catch(e){} }
     }
     pedidosMesa.forEach(p => { p.status = 'entregue'; });
-    pedidosDaMesa(d.n, hoje).forEach(p => { p.data = hoje; });
+    todosMesaPaga.forEach(p => { moverDataPedidoLocal(p, hoje); });
     fecharPagamentoMesa();
     showToast('Mesa ' + d.n + ' paga e encerrada 👍');
     renderAdmin();
@@ -4092,10 +4111,10 @@ async function fecharMesa(n){
     if (ref) await ref.child(n).set({ data: hoje, fechada: true, fechadaEm: Date.now() });
     if (initFirebase()) {
       for (const p of pedidosMesa) { try { await fbRef.child(p._key).update({ status: 'entregue' }); } catch(e){} }
-      for (const p of todosMesaFechar) { try { await fbRef.child(p._key).update({ data: hoje }); } catch(e){} }
+      for (const p of todosMesaFechar) { try { await fbRef.child(p._key).update(updateMoverDataPedido(p, hoje)); } catch(e){} }
     }
     pedidosMesa.forEach(p => { p.status = 'entregue'; });
-    todosMesaFechar.forEach(p => { p.data = hoje; });
+    todosMesaFechar.forEach(p => { moverDataPedidoLocal(p, hoje); });
     showToast('Mesa ' + n + ' fechada 👍');
     renderAdmin();
     renderMesasAdmin();
@@ -4989,10 +5008,42 @@ function carregarEquipe(){
     if (!ref) return;
     ref.on('value', snap => {
       const v = snap.val() || {};
-      equipeListas[pp.id] = Object.keys(v).map(k => ({ _key: k, nome: v[k].nome, senha: v[k].senha, status: v[k].status || 'aprovado' }));
+      equipeListas[pp.id] = Object.keys(v).map(k => ({ _key: k, nome: v[k].nome, senha: v[k].senha, status: v[k].status || 'aprovado', whatsapp: v[k].whatsapp || '' }));
       if (adminLogado && abaAdmin === 'config') renderEquipeAdmin();
     });
   });
+}
+
+// WhatsApp da pessoa da equipe (opcional, só o admin vê e edita;
+// sincroniza no mesmo nó da equipe, nunca aparece para cliente/mesa).
+// Validação leve: vazio apaga; senão DDD + número (10 ou 11 dígitos,
+// aceita com 55 na frente). Guarda só os dígitos nacionais.
+function normalizarWhatsEquipe(raw){
+  let d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if ((d.length === 12 || d.length === 13) && d.indexOf('55') === 0) d = d.slice(2);
+  if (d.length !== 10 && d.length !== 11) return null;
+  if (d.charAt(0) === '0' || d.charAt(1) === '0') return null;
+  return d;
+}
+function formatarWhatsEquipe(d){
+  const n = normalizarWhatsEquipe(d);
+  if (!n) return '';
+  return '(' + n.slice(0, 2) + ') ' + (n.length === 11 ? n.slice(2, 7) + '-' + n.slice(7) : n.slice(2, 6) + '-' + n.slice(6));
+}
+async function salvarWhatsEquipe(papel, key){
+  const el = document.getElementById('cfgEquipeWhatsEdit-' + papel + '-' + key);
+  const whats = normalizarWhatsEquipe(el ? el.value : '');
+  if (whats === null) { showToast('WhatsApp inválido: digite DDD + número, ex: (61) 99999-9999'); return; }
+  const ref = getEquipeRef(papel);
+  if (!ref) { showToast('Sem conexão'); return; }
+  try {
+    await ref.child(key).update({ whatsapp: whats || null });
+    const m = (equipeListas[papel] || []).find(x => x._key === key);
+    if (m) m.whatsapp = whats;
+    showToast(whats ? 'WhatsApp salvo! 👍' : 'WhatsApp apagado');
+    renderEquipeAdmin();
+  } catch(e){ showToast('Não consegui salvar. Tenta de novo.'); }
 }
 
 // ---------- ADMIN: aprovar / remover ----------
@@ -5001,8 +5052,9 @@ function renderEquipeAdmin(){
   if (!wrap) return;
   const digitado = {};
   PAPEIS_EQUIPE.forEach(pp => {
-    ['cfgEquipeNome-' + pp.id, 'cfgEquipeSenha-' + pp.id].forEach(id => { const el = document.getElementById(id); if (el && (el.value || document.activeElement === el)) digitado[id] = el.value; });
+    ['cfgEquipeNome-' + pp.id, 'cfgEquipeSenha-' + pp.id, 'cfgEquipeWhats-' + pp.id].forEach(id => { const el = document.getElementById(id); if (el && (el.value || document.activeElement === el)) digitado[id] = el.value; });
   });
+  wrap.querySelectorAll('[data-equipe-whats-edit]').forEach(el => { if (el.value || document.activeElement === el) digitado[el.id] = el.value; });
   const foco = document.activeElement && document.activeElement.id;
   const pos = document.activeElement && typeof document.activeElement.selectionStart === 'number' ? document.activeElement.selectionStart : null;
   wrap.innerHTML = PAPEIS_EQUIPE.map(pp => {
@@ -5011,10 +5063,16 @@ function renderEquipeAdmin(){
     return '<div class="rota-label">' + pp.icone + ' ' + pp.titulo + 's — só o admin cadastra e remove' + (pendentes.length ? ' <span style="color:#ff8a8a;">(' + pendentes.length + ' aguardando aprovação)</span>' : '') + '</div>' +
       '<div class="field"><label>Nome</label><input id="cfgEquipeNome-' + pp.id + '" type="text" placeholder="Ex: Carlos" autocomplete="off"></div>' +
       '<div class="field"><label>Senha</label><input id="cfgEquipeSenha-' + pp.id + '" type="text" placeholder="Senha que ele usa no celular dele" autocomplete="off"></div>' +
+      '<div class="field"><label>WhatsApp (opcional)</label><input id="cfgEquipeWhats-' + pp.id + '" type="tel" inputmode="tel" placeholder="Ex: (61) 99999-9999" autocomplete="off"></div>' +
       '<div style="margin-bottom:10px;"><button class="btn-mini primary" onclick="adicionarMembroEquipe(\'' + pp.id + '\')" style="width:100%;">+ Cadastrar ' + pp.titulo.toLowerCase() + '</button></div>' +
       '<div>' + (lista.length ? lista.map(m =>
         '<div class="cfg-print-row"><div style="flex:1;min-width:0;"><div class="cfg-print-nome">' + pp.icone + ' ' + escapeHtml(m.nome) + ' <span style="color:var(--ash);font-weight:400;">(' + (m.status === 'pendente' ? 'aguardando aprovação' : 'aprovado') + ')</span></div>' +
-        '<div class="cfg-print-status">🔑 Senha: <b style="color:var(--cream);">' + escapeHtml(m.senha || '') + '</b> (só você vê)</div></div>' +
+        '<div class="cfg-print-status">🔑 Senha: <b style="color:var(--cream);">' + escapeHtml(m.senha || '') + '</b> (só você vê)</div>' +
+        (normalizarWhatsEquipe(m.whatsapp) ? '<div class="cfg-print-status">💬 WhatsApp: <b style="color:var(--cream);">' + formatarWhatsEquipe(m.whatsapp) + '</b></div>' : '') +
+        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">' +
+        (normalizarWhatsEquipe(m.whatsapp) ? '<a class="btn-mini green" style="flex:0 0 auto;min-width:0;padding:9px 12px;text-decoration:none;text-align:center;" href="https://wa.me/55' + normalizarWhatsEquipe(m.whatsapp) + '" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>' : '') +
+        '<input id="cfgEquipeWhatsEdit-' + pp.id + '-' + m._key + '" data-equipe-whats-edit="1" type="tel" inputmode="tel" placeholder="WhatsApp (DDD + número)" value="' + escapeHtml(formatarWhatsEquipe(m.whatsapp)) + '" autocomplete="off" style="flex:1;min-width:130px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-family:Inter;font-size:13px;">' +
+        '<button class="btn-mini" style="flex:0 0 auto;min-width:0;padding:9px 12px;" onclick="salvarWhatsEquipe(\'' + pp.id + '\',\'' + m._key + '\')">Salvar Whats</button></div></div>' +
         (m.status === 'pendente'
           ? '<button class="btn-mini green" onclick="aprovarMembroEquipe(\'' + pp.id + '\',\'' + m._key + '\')">Aceitar</button><button class="btn-mini" onclick="recusarMembroEquipe(\'' + pp.id + '\',\'' + m._key + '\')">Recusar</button>'
           : '<button class="btn-mini" onclick="removerMembroEquipe(\'' + pp.id + '\',\'' + m._key + '\')">Remover</button>') +
@@ -5026,14 +5084,20 @@ function renderEquipeAdmin(){
 async function adicionarMembroEquipe(papel){
   const nome = (document.getElementById('cfgEquipeNome-' + papel).value || '').trim();
   const senha = (document.getElementById('cfgEquipeSenha-' + papel).value || '').trim();
+  const whatsEl = document.getElementById('cfgEquipeWhats-' + papel);
+  const whatsapp = normalizarWhatsEquipe(whatsEl ? whatsEl.value : '');
   if (!nome || senha.length < 4) { showToast('Digite o nome e uma senha com 4 ou mais caracteres'); return; }
+  if (whatsapp === null) { showToast('WhatsApp inválido: digite DDD + número, ex: (61) 99999-9999'); return; }
   if ((equipeListas[papel] || []).some(m => (m.nome || '').toLowerCase() === nome.toLowerCase())) { showToast('Já existe alguém com esse nome nessa área'); return; }
   const ref = getEquipeRef(papel);
   if (!ref) { showToast('Sem conexão'); return; }
   try {
-    await ref.push({ nome, senha, status: 'aprovado', criadoEm: Date.now() });
+    const novoMembro = { nome, senha, status: 'aprovado', criadoEm: Date.now() };
+    if (whatsapp) novoMembro.whatsapp = whatsapp;
+    await ref.push(novoMembro);
     document.getElementById('cfgEquipeNome-' + papel).value = '';
     document.getElementById('cfgEquipeSenha-' + papel).value = '';
+    if (whatsEl) whatsEl.value = '';
     showToast(papelInfo(papel).titulo + ' cadastrado! 👍');
   } catch(e){ showToast('Não consegui cadastrar. Tenta de novo.'); }
 }
@@ -5110,7 +5174,7 @@ async function confirmarEquipe(){
     const ref = getEquipeRef(papelLogin);
     const snap = await ref.once('value');
     const v = snap.val() || {};
-    const lista = Object.keys(v).map(k => ({ _key: k, nome: v[k].nome, senha: v[k].senha, status: v[k].status || 'aprovado' }));
+    const lista = Object.keys(v).map(k => ({ _key: k, nome: v[k].nome, senha: v[k].senha, status: v[k].status || 'aprovado', whatsapp: v[k].whatsapp || '' }));
     equipeListas[papelLogin] = lista;
     const m = lista.find(x => (x.nome || '').trim().toLowerCase() === nome.toLowerCase() && String(x.senha || '') === senha);
     if (!m) { erro.textContent = 'Nome ou senha errados.'; erro.style.display = 'block'; erro.style.color = '#ff7b7b'; return; }
