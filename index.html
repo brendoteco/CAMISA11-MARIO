@@ -64,6 +64,12 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>Camisa 11 Mário - Cardápio Digital</title>
+<!-- CAMISA11-MARIO-VERSAO: 2026-12-15-admin-organizado -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="dns-prefetch" href="https://pizza-perfect-de5ba-default-rtdb.firebaseio.com">
 <!-- ICONE-ATALHO -->
 <link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAMAAABlApw1AAACQFBMVEX///////7//v3+/fv//Pr9/Pr9+/f8+vX7+PH69u7/8/D59Or48+f38OL27t3/6+b17Nr+5dH069fz6dTy59Hx5s7+39/+3cTv4sft3r/r2rbp17Hp1q/+1bbo1a3+09P9yq/n06rl0KTlz6HjzJviypj7w8b+xrHgxpD8vafivqLewojdwofcv4Pbvn/+tbD4sJv/rarZunjXt3LWtW7WtG7WtG3VsmjNq4TRrF7QqlnQqVj/qKf+qKb3o5P8np7OplHNpE7NpE3GpYzMo0vMokvLoUjKn0TKnkLJnUDJnD7Imz3Imzz1l474i47xioH0g4vwfHrrd4btcW/xbnfsZWj/X13sWmjqV135UFPnTFTpR1fyQEnmPkzil5W+gX69gH6vk32dg3CcgnCbeGqfbGqebGmdbGl6Yld0YlVzUU9vUkxhUUZgUUZgRkNeRUNUQTtQQDpIPTVeOzlJOzNIOzNLOjdHOzNHOjNGOjNFOjNJODZEOjNEOTNDOTNCOTNCODNBODNCNzBBNzBAODNANzJANzA/NzI+NzJDNjFCNjFANi8+NjI+NS89NjI9NTA8NjI8NTI7NTLuNELjM0TkKj/hJjrkIDXeGTHfEyzcDSihEySgEyRxGiNMKSdANDA9MzA+MS47My86MzA6Mi4qHRQqGhApGQ8oGQ8nGQ8nGA8mGA8mFw8lGA8lFw8kFw8jFw8jFg8iFg8hFg8hFQ8gFQ8fFQ8eFA4dFA4cFA4cEw4bEw4aEw4aEg4ZEg4YEg66X5WhAAANaklEQVR42u2c+XsTxxnHhyMhmMMcAUOoiMIZkxDbmMCDo5VDScwl2VZl2fIhxyHEif3QEHhat/GTpImBEAJxSS1L602LHTC97zZtLtp/rdqZPWZmZ3dndmdt3EffH4i0j9j5fuZ937l2A/j1Ehf4zRJXFaAKUAWoAvyfAvyIVlQAv5WuH3tJemtgAc1HAgEW2r1sBrAI7qUygMVxL48BLJ59OQhgMe3LQACLaz88Alhs+2ERwO9C6CeyFMIDeAjsh0IAvw+qn8rQjTt3zp2IQR04f+HSfXEbYBHt37jzuaYVYrhOfLFAAFLsq1pFuRip839cCAAJ/vXe15WlAGIn7kcOICN97miGkjRA7MD9iAFkpM+vNG2mPKMD1MfCEYBF8f+5NjPQ3d1dKQI1xtABgToAfxDUO+H1ScV/b8V/94Cm9bEAYq/y+wGL6L+7V9MyTIDYhagApPrvLhElUN+RK+Q6jC/3owGQ67+SQUXLfmMfGpVKabEkAovnf7pi1+zweE6zhKa2LyIAkONfG0D+9Xm4ZGZPUcME6+KEfAAJ/t+pjP9TqH7hJGAEoFHVCCUFQrCwABX/KvQ/BY0aY2i8RPpHlcFZBeBPvBoPr4p/mEC9ZeQzjgCKGi0YGT5bYIH9a71m92s5w3/W4R+FQC5AePtXoH9NRb2vFRrNAUh1AsDp4SEDuPNL3GDensByDP9wIOIE+DOXwvvHE6Qjjq0aWAGA+7RxLmdgQfxj3d+XIRfQaZZ/uEgdH39YAIzsr3R9Lk2Yr9tYuzHNjIAWlwogoftLfVlq71VXuxJAPdnJYEjqAOOSAMK4n7g8Wsh2OPeNdTXAVo0TAQFwEIC/+Cug9Ym3L5w7wF7uxzauBIS2FtgA/uZABP4nLl8YcbWO/Bu+a2trjUjU9DjG0XEuAqkAExMV5ydivkL+a/cldDU9CaNRQ8YgKw+Ax/lNTueY/5XIPkTYCrNIZQGMRw4w8fbIOQ7TjclsNteX1WewOr3HaxoSmCBBJ6MGJAB4ur884t/t9clsvoh1bKxWd0v4TyT0SqhRWQDj0QFcHjngbT1ZsU6NLhWAOjj2k/4T+/SLPVEAuGb9Bde+jyc7srlCkTnBptkBSCT0tEozAcajAJg455bnLsaxFQKsANp/QsfaRy8luAD+6q13GbpyzpHmmVyhpPlLX2TCEccB8CQFUPmh2Zy3QSDs/yZhvzFDp7mXci4l4AAoYgDvygW4glVufQ7vdrU8NWAc+RibXoeyrgBUCvVFBnDT9l+ftxuseO/G1esNUOsA0MfRBnJHJgPA2f+vxhxnaeWp3m5aU94AK2n/DfrVH9g/bMQBPAnA37z0Hq0RK/eN5CkPON27BkDLx9AoBPZRAHAqnrZ+B0/s7Fa9LIoBXDb9d6CGplnu4aktW7oxuPysYQRgHxEpKQC0f6uAUfbPsO27VbCRGmgpSgykTRCq3x4O4iTAe7IAXiNOQlz8T814jKNWDoGtTXb/Q/9bsyXiYI4X4O8eep/UR2T+DDCzR/WcCPS+NXYzNfsQQsNW9FU/ocjp87hqHPliLXt4FAC4eYI4Sy4LZg+1HDU2ZOaObGWdY2USHoAKwA9jxFmsM4F6eVYT9TiBJYb/+PtcBPwAnxoVnEFGpsSSnzy3pff0NYyl4X7ZACPEWeyMo/tVzvVQFh0K4d2/kbW2bZAM8GmMOAyf5pt6XfYE8FQOZf/Kmo3sbUWTZABzCC2xKsC/eKmRyDzeqnPdzsUVuQAfkWexKul/RhMRdU6nPx9G+VfCTt3reQH+4aqf4Roh5mCyhAfE/Kv48XQjsSLX1EYrgxSifVeXnABmBZgZNMCz8vGqYpQm2ZJbfu1X5AKYAajXHCUg6t9+OM88WTdenmiQDGAeQSQdAKL+7QTq8OCLK3IBPqIbnQrqX0t7+4fbeb2E5QKYqwjrkag5Ck1rQQugw3OMapIM8BoNoJV7/ZeeLstpIhc15kPuSglzA/zTVR/Yeo3xSK5cnhG1bz2bd7wdQcVID4DyAS5Xl4IASS2MSqb/etUzyWAAeAG+dNWHts5bI3cY/9YsFS96V0kDBPgQl6tLPgArArGiBP/eN8nCMVQywHnvFwP4ZPnP+4xTDVEC1Af23+EYyVwAjABIBXjdXn31hfXf4TdTNEUBYC/h69Vw/hv9/n5GiQJgvx2CTJD6TfLzt0cCgC/h8yHGn7jvKFZQpAFgBKMNsRAERQH/aqvp/3Uu/1+Cf7nrqqW3FGITKJZFhTi/f7sClLGrmNxN8gLsJx/nlfj92/+PCYd/O4FeuSoXoIE6NMhyDkZqWsR/uZUdgNAA7ylNjmOPLE8U8tj4y7EKaXcJQGiAWYXKIbS29pvUCtgBSiNHyLoUlwAEBLAJ5hRHDqEwpPOucVDz+PlPB0e4+m3/w7z+OQGuVu4Zd32zINtHPyouUm/IxXlG3qLtX5mVDfCKSwjwp/WWnO8g8CzCp+0CVkavygYYrtyV4YxPWU3Q/+DPBQD+7aVrpt6q3LZVLWXrxe0nueYMtR1LoEvXSHlZ5AQY0++rb2aKGTGGJN+bFIT/4WvyAWbhnVEql3LpOKf9NOeLIIT/wbvyAGwCeGv7MLOQS/tGIp3n3ToQ/h0J5OmfG2AY3ruLnKfy2WSjy5iUEdi54fWrKG9eiwRgFN29n9F9FY50Y5DEZ/ofnJMKYBHcQLdvnfafd+Ni2+Z+hdCsmH9ugDnj/u2q77ZX7OgoR/p/65oowFfeum5q2Gih0+/hXYeIfbWT9D983Slvg34AFsEls40unxCIbDgLraT/oTlR//wAd61WerzPzvk3ayqVPpUZ4Lp8gK/oHGIORfZ7VjH+vX6a8q/MivsXABhTfAlEzh7VLiVB+R+7HgmARTBkN5V3fzrE+QShp5Xu/mD+RQCwELhUcpoXwJk9Lv6lALBCoGRUl6dDHADlTiWRkORfCGAWb7CdMSf38Rx6lbsUhbf/eQC+5tDHht7Em2ztZ77b7bP9UhnJr/v/mCkOb1wAJsHdQbzRhDON/B7huNgP4f9r8A2Pbhm6QTSbcAShsij1WIiWXewrY7fY4rHGB2ARjFJNtxepc1D3aWC6i+1eGZwP4Z8XwCIYppvvJKKQcVmKqv3tSiT+hQHuDtEGEumczxsT5f6M4qqhu7cWBMCLIKGkc/3TbuZz7YqHRkP65wfwIDCmpfbOrp6efNFUoacn06n46OKtkP4FALwIAmpwNrT/b8C33Jo0dW9Yjv/he5Ou4nYlAGATTI7K8H9xUoJ/IQCM4MZgWPtD81L8iwFgBPPh0mjw0qQc/4IAGMHkWPAgDF68J8u/KABOcG80Evti/oUBcILJ+QAIQ2OTkxL9iwMQBKIIg6Pzk3L9fwu+E9ZtQvcuDnG7/+S2r4TdBAD4jm50btS/nod43AfwHwjAiXB7/uIbXubH5m9HYz8owHes5ucujb5BpdPQGxcvzd3mVSAn4EEwfeame3Om5j8TUzAjQQE8EIIpqI3gAA8eCv9hACQihPAQCuDB4vt/AP4TTr8Ir3AGwgKERgjbfHiAUAjhG5cBEBhBRtNyAIIwSGpXGoAYg7xGZQLwMkhtUTKAL4T01iIAcMGIqB3w3yUukFriqgJUAaoAknUQALDjzNIFeGEVAE+dXboROL0JgF1LOYV2AbCnWsRRARxB/xbNshbzQrPxr9O8ZCXQanShxfGXAFi+au22PS3k5Wesn7U9+8T61StWrd2y52jkAOAp88I2GuCQcWE3AwBR7DjNAji5e5X9m8ePRA2w6qQx4CyjAbYbF9aedQEA4AkGwAvrScq9EQOY7T4FKIC2R8wrh10BwFEHwPE19G/2RgywAcX9MRrgabqfcadth9dh6YUDPI7iuqfl1MvNW1AMDkcLgHrxGUADbNa/bMazjHB6FH7cTl9GhfPYMfT778FvmyIE2GR28AbTrQnQAr8cg4E5yAA4s0L/uI2+jALwnDmQoXp4PjoAfa2z4vuoP5c/iwPs1j+vT+3Q/7PFFWAHdbltBVn26Ja7ogM4vg5VmT7ibDuCAZxdi+rvMMziF91S6CB1GU0mO6xWjsPvmyME0Et1zZnjesc14wDPw88vpM6sxgcSy+nJZljEa09RAKjHn7abgSm4JkKANn3SObSn8se6szjAE2b17dQ/rGMPo6uP0YHZC4iaSaUg56MRAsCBYssa2G0YwMlVZscfwcZ7EuDRHcdTbIDnFhLgmGmnDQc4CD/qqX8GTkw7WQA7TzoAFj6FUik02+iFhwFss2sPTtGPnWal0KZTqUUv4lTqOWTmGA7w4nJ6PXCIcNrWvAE4AgOH0eULPYxWJhuYI4+ncIC9jn+Bk55y2+Awu/wY10R2OFKA1B6zSRtgvQNgxcvMNcM29lJitbFV2ImttqID0CeB1adxgKPAqafpVdsme3jCLp81FnN7W061GYu5Zc0RA1CXXjI67pE28/oGa0WGAzTbIfBeTotsq+UAoL3kduv6XmtnSexcNlshIC63UBsaoWMBOQCHqNnoxWXm0p9wikKwxbml3IVtKTdHvKVkAmwnNwHG0LLmDO0UpfsRj0397gg39dXD3SpAFaAKUAWoAlQBpOt/SYL/sRNO/mQAAAAASUVORK5CYII=">
 <link rel="apple-touch-icon" sizes="192x192" href="data:image/png;base64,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">
@@ -586,7 +592,18 @@ button.selo-nao-pago{cursor:pointer;}
 .btn-gerar{background:var(--surface-2);border:1px solid var(--line);color:var(--gold);border-radius:10px;padding:0 14px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:'Inter';white-space:nowrap;}
 .btn-gerar:active{transform:scale(.96);}
 .mesa-dica{font-size:11.5px;color:var(--ash);margin-top:6px;line-height:1.4;}
-.admin-tabs{display:flex;gap:8px;margin-bottom:12px;}
+.admin-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.admin-tab{min-height:52px;font-size:14px !important;}
+.admin-stats{display:grid !important;grid-template-columns:repeat(3,1fr);}
+button.stat-box{cursor:pointer;font-family:'Inter';color:var(--cream);}
+button.stat-box:active{transform:scale(.97);}
+.stat-box.alerta-conta{border-color:#ff5252;background:rgba(255,82,82,.14);}
+.stat-box.alerta-conta b{color:#ff8a8a;}
+.admin-busca{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:15px;font-family:'Inter';outline:none;margin-bottom:10px;}
+.cfg-indice{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.cfg-indice button{flex:1 1 30%;min-height:48px;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter';}
+.cfg-secao{font-size:16px;font-weight:800;margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line);}
+.aviso-config-falta{display:none;width:100%;text-align:left;background:rgba(255,176,32,.15);border:1px solid #FFB020;color:#ffe1a8;border-radius:12px;padding:12px 14px;font-size:13.5px;font-weight:700;margin-bottom:12px;cursor:pointer;font-family:'Inter';line-height:1.5;}
 .admin-tab{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ash);font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter';}
 .admin-tab.active{background:linear-gradient(135deg,var(--ember),var(--ember-dark));color:#fff;border-color:transparent;}
 .mesa-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
@@ -825,32 +842,37 @@ button.selo-nao-pago{cursor:pointer;}
 <!-- ADMIN: painel de pedidos -->
 <div class="admin-view" id="adminView">
   <div class="admin-header">
-    <h2>🔥 Pedidos — Admin</h2>
+    <h2>🔥 CAMISA11 do Mário — Admin</h2>
     <button class="admin-btn" id="printerBtn" onclick="conectarImpressora()"><i class="fa-solid fa-bluetooth-b"></i> <span id="printerLabel">Conectar impressora</span></button>
     <button class="admin-btn" onclick="sairAdmin()"><i class="fa-solid fa-xmark"></i> Sair</button>
   </div>
   <div class="admin-body">
     <button id="alertaNovoPedido" class="alerta-novo-pedido pisca-verde" style="display:none;" onclick="verNovoPedido()">🔔 Novo pedido! Toque para ver</button>
     <div id="presencaFaixaAdmin" class="presenca-faixa-admin" style="display:none;"></div>
+    <button id="avisoConfigFalta" class="aviso-config-falta" onclick="mostrarAbaAdmin('config')"></button>
     <div id="alertaVirada" style="display:none;margin-bottom:12px;"></div>
-    <div class="admin-stats">
-      <div class="stat-box"><b id="statNovos">0</b><span>novos</span></div>
-      <div class="stat-box"><b id="statHoje">0</b><span>pedidos hoje</span></div>
-      <div class="stat-box"><b id="statTotalHoje">R$ 0,00</b><span>vendas hoje</span></div>
+    <div class="admin-stats" aria-label="Resumo do dia">
+      <button type="button" class="stat-box" onclick="mostrarAbaAdmin('pedidos')"><b id="statNovos">0</b><span>🔔 novos</span></button>
+      <button type="button" class="stat-box" onclick="mostrarAbaAdmin('pedidos')"><b id="statHoje">0</b><span>🧾 pedidos hoje</span></button>
+      <button type="button" class="stat-box" onclick="mostrarAbaAdmin('financeiro')"><b id="statTotalHoje">R$ 0,00</b><span>💰 vendas hoje</span></button>
+      <button type="button" class="stat-box" onclick="mostrarAbaAdmin('mesas')"><b id="statMesasOcupadas">0</b><span>🪑 mesas ocupadas</span></button>
+      <button type="button" class="stat-box" id="statContaBox" onclick="mostrarAbaAdmin('mesas')"><b id="statPedindoConta">0</b><span>🧾 pedindo conta</span></button>
+      <button type="button" class="stat-box" onclick="mostrarAbaAdmin('financeiro')"><b id="statPeriodo">R$ 0,00</b><span>📦 período atual</span></button>
     </div>
     <div style="margin-bottom:12px;">
       <button class="btn-primary" onclick="iniciarPedidoAdmin()"><i class="fa-solid fa-plus"></i> Novo pedido (mesa / balcão)</button>
     </div>
-    <div class="admin-tabs" style="flex-wrap:wrap;">
-      <button class="admin-tab active" data-aba="pedidos" onclick="mostrarAbaAdmin('pedidos')">Pedidos</button>
-      <button class="admin-tab" data-aba="mesas" onclick="mostrarAbaAdmin('mesas')">Mesas</button>
-      <button class="admin-tab" data-aba="cardapio" onclick="mostrarAbaAdmin('cardapio')">Cardápio</button>
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-aba="pedidos" onclick="mostrarAbaAdmin('pedidos')">🧾 Pedidos</button>
+      <button class="admin-tab" data-aba="mesas" onclick="mostrarAbaAdmin('mesas')">🪑 Mesas</button>
       <button class="admin-tab" data-aba="financeiro" onclick="mostrarAbaAdmin('financeiro')">💰 Financeiro</button>
-      <button class="admin-tab" data-aba="config" onclick="mostrarAbaAdmin('config')">Config</button>
-      <button class="admin-tab" data-aba="atacadoes" onclick="mostrarAbaAdmin('atacadoes')" style="flex:1 1 30%;">🏪 Atacadões</button>
+      <button class="admin-tab" data-aba="cardapio" onclick="mostrarAbaAdmin('cardapio')">🍖 Cardápio</button>
+      <button class="admin-tab" data-aba="atacadoes" onclick="mostrarAbaAdmin('atacadoes')">🏪 Atacadões</button>
+      <button class="admin-tab" data-aba="config" onclick="mostrarAbaAdmin('config')">⚙️ Config</button>
     </div>
     <div id="adminPedidosWrap">
     <div id="resumoAdmin" style="margin-bottom:12px;"></div>
+    <input id="buscaAdminPedido" class="admin-busca" type="search" placeholder="🔎 Buscar pedido: número, nome, mesa ou item" autocomplete="off" oninput="renderAdmin()">
     <div class="admin-filters" id="adminFilters">
       <button class="filter-btn active" data-f="todos">Todos</button>
       <button class="filter-btn" data-f="novo">Novos</button>
@@ -861,12 +883,14 @@ button.selo-nao-pago{cursor:pointer;}
     <div id="adminLista"></div>
     </div>
     <div id="adminMesasWrap" style="display:none;">
+      <input id="buscaAdminMesa" class="admin-busca" type="search" placeholder="🔎 Buscar mesa ou nome do cliente" autocomplete="off" oninput="renderMesasAdmin()">
       <div id="adminMesas"></div>
     </div>
     <div id="adminCardapioWrap" style="display:none;">
       <div style="margin-bottom:12px;">
         <button class="btn-primary" onclick="salvarCardapioFirebase()"><i class="fa-solid fa-cloud-arrow-up"></i> Salvar cardápio</button>
       </div>
+      <input id="buscaAdminCardapio" class="admin-busca" type="search" placeholder="🔎 Buscar item do cardápio" autocomplete="off" oninput="renderConfigCardapio()">
       <p style="color:var(--ash);font-size:12px;line-height:1.5;margin-bottom:12px;">Edite nome, preço, custo, descrição, categoria e foto. O custo é o que você gasta para fazer o item e entra no cálculo do lucro (aba Financeiro). Itens desativados somem do cardápio do cliente. Depois de editar, toque em <b>Salvar cardápio</b> — o cliente vê a mudança na hora, sem fechar a página.</p>
       <div id="adminCardapio"></div>
       <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px;">
@@ -898,6 +922,16 @@ button.selo-nao-pago{cursor:pointer;}
       <div style="margin-bottom:12px;">
         <button class="btn-primary" onclick="salvarConfigLoja()"><i class="fa-solid fa-cloud-arrow-up"></i> Salvar configurações</button>
       </div>
+      <div class="cfg-indice">
+        <button type="button" onclick="irSecaoConfig('cfgSecPix')">💳 Pix e WhatsApps</button>
+        <button type="button" onclick="irSecaoConfig('cfgSecRoteamento')">🧭 Roteamento</button>
+        <button type="button" onclick="irSecaoConfig('cfgEquipe')">👥 Equipe</button>
+        <button type="button" onclick="irSecaoConfig('cfgSecImpressoras')">🖨️ Impressoras</button>
+        <button type="button" onclick="irSecaoConfig('cfgSecCustos')">💰 Custos fixos</button>
+        <button type="button" onclick="irSecaoConfig('cfgSecSenha')">🔐 Senha do admin</button>
+      </div>
+      <div class="cfg-secao" id="cfgSecPix" style="margin-top:0;padding-top:0;border-top:none;">💳 Pix e WhatsApps</div>
+      <p style="color:var(--ash);font-size:12.5px;line-height:1.5;margin-bottom:12px;">Preencha aqui: sem a chave Pix o cliente não vê a opção Pix; sem os WhatsApps os botões de rota ficam apagados. Salva sozinho e vai para os outros celulares.</p>
       <div class="field">
         <label>Chave Pix (para o cliente pagar)</label>
         <input id="cfgPixChave" type="text" placeholder="Ex: 61999999999, email ou CNPJ" autocomplete="off">
@@ -918,8 +952,12 @@ button.selo-nao-pago{cursor:pointer;}
         <label>WhatsApp do caixa (comanda completa)</label>
         <input id="cfgWaCaixa" type="tel" placeholder="Ex: 61999999999" autocomplete="off">
       </div>
+      <div class="field">
+        <label>📲 WhatsApp para receber o relatório do Financeiro</label>
+        <input id="cfgWhatsRelatorio" type="tel" placeholder="Ex: (61) 99999-9999" autocomplete="off">
+      </div>
       <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
-        <div class="rota-label">🧭 Para quem vai cada tipo</div>
+        <div class="cfg-secao" id="cfgSecRoteamento">🧭 Roteamento — para quem vai cada tipo</div>
         <div id="cfgRoteamento"></div>
         <div id="cfgRoteamentoItens"></div>
         <p style="color:var(--ash);font-size:12px;line-height:1.5;">Abaixo dá para marcar item por item — o que você marcar aqui vale mais que a categoria. Sem marcação, vale a categoria (mostrado como "automático").</p>
@@ -937,11 +975,11 @@ button.selo-nao-pago{cursor:pointer;}
         <p style="color:var(--ash);font-size:12px;line-height:1.5;">No topo do painel aparece quantos clientes estão olhando o cardápio agora (só olhando, com item no carrinho ou finalizando). Só o admin vê.</p>
       </div>
       <div id="cfgEquipe"></div>
-      <div class="rota-label">Impressoras Bluetooth — uma para cada lugar</div>
+      <div class="cfg-secao" id="cfgSecImpressoras">🖨️ Impressoras Bluetooth — uma para cada lugar</div>
       <div id="cfgImpressoras"></div>
       <p style="color:var(--ash);font-size:12px;line-height:1.5;">Cada impressora imprime só a parte dela: a do churrasqueiro só os itens da churrasqueira, a da cozinha só os itens da cozinha (com as observações), e a do caixa a comanda completa. Conecte as 3 no mesmo celular do admin. Se uma não estiver conectada, aquela parte só não imprime — o pedido continua aparecendo no painel.</p>
       <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
-        <div class="rota-label">💰 Financeiro — custos fixos (mensal)</div>
+        <div class="cfg-secao" id="cfgSecCustos">💰 Financeiro — custos fixos (mensal)</div>
         <div class="field">
           <label>Aluguel mensal (R$)</label>
           <input id="cfgFinAluguel" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ex: 1500" autocomplete="off">
@@ -955,15 +993,13 @@ button.selo-nao-pago{cursor:pointer;}
         <p style="color:var(--ash);font-size:12px;line-height:1.5;margin-top:10px;">O custo de cada produto (para calcular o lucro) é editado na aba <b>Cardápio</b>, no campo "Custo" de cada item. Toque em <b>Salvar configurações</b> no topo para gravar.</p>
       </div>
       <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
-        <div class="rota-label">🔄 Reiniciar o dia</div>
+        <div class="cfg-secao">🔄 Reiniciar o dia (apaga os pedidos de hoje)</div>
         <p style="color:var(--ash);font-size:12px;line-height:1.5;">Apaga os pedidos de hoje e fecha as mesas abertas. Use no fim do dia ou para limpar testes. O cardápio, a Config, a equipe e o histórico de outros dias NÃO são apagados.</p>
         <button class="btn-primary" style="background:linear-gradient(135deg,#e5484d,#b91c1c);" onclick="reiniciarDia()">🔄 Reiniciar todos os pedidos</button>
       </div>
-    </div>
-
-
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
       <div class="field">
+        <div class="cfg-secao" id="cfgSecSenha">🔐 Senha do admin</div>
         <label>Trocar senha do admin</label>
         <input id="novaSenhaAdmin" type="text" placeholder="Nova senha" autocomplete="off">
       </div>
@@ -971,6 +1007,9 @@ button.selo-nao-pago{cursor:pointer;}
       <div class="pedido-obs" id="senhaAdminAtual" style="margin-top:10px;"></div>
       <p style="color:var(--ash);font-size:11.5px;margin-top:10px;line-height:1.5;">A senha inicial é <b>camisa11</b>. Troque por uma senha só sua. Ela fica salva neste aparelho.</p>
     </div>
+    </div>
+
+
   </div>
 </div>
 
@@ -2333,9 +2372,104 @@ function custoDoItem(nome){
   return item ? (Number(item.custo) || 0) : 0;
 }
 // ---------- FINANCEIRO (aba do admin) ----------
+
+// ---------- FECHAR CAIXA / PERÍODO / RELATÓRIO WHATSAPP / VENDAS POR FUNCIONÁRIO ----------
+function vendasPeriodoAtual(vendasHoje){
+  const fechadoEm = Number(configLoja.caixaFechadoEm) || 0;
+  if (!fechadoEm) return vendasHoje;
+  const d = new Date(fechadoEm);
+  if (d.toLocaleDateString('pt-BR') !== hojeStr()) return vendasHoje;
+  return vendasHoje.filter(p => (Number(p.ts) || 0) > fechadoEm);
+}
+function vendasPorFuncionarioHtml(deHoje){
+  const por = {};
+  deHoje.forEach(p => {
+    const quem = p.origem === 'garcom' ? ('🤝 ' + (p.feitoPor || 'Garçom')) : p.origem === 'admin' ? '👑 Admin / balcão' : '🪑 Cliente na mesa';
+    if (!por[quem]) por[quem] = { n: 0, total: 0, ultima: 0 };
+    por[quem].n++; por[quem].total += Number(p.total) || 0;
+    por[quem].ultima = Math.max(por[quem].ultima, Number(p.ts) || 0);
+  });
+  const nomes = Object.keys(por).sort((a,b) => por[b].total - por[a].total);
+  if (!nomes.length) return '';
+  return '<div class="resumo-tipos"><div class="resumo-titulo">👥 Vendas de hoje por funcionário</div>' +
+    nomes.map(nm => '<div class="resumo-linha"><span>' + escapeHtml(nm) + ' · ' + por[nm].n + ' pedido' + (por[nm].n === 1 ? '' : 's') + (por[nm].ultima ? ' · último ' + new Date(por[nm].ultima).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') + '</span><b>' + formatMoney(por[nm].total) + '</b></div>').join('') + '</div>';
+}
+function pagamentosHojeHtml(deHoje){
+  const por = { pix: 0, dinheiro: 0, local: 0 };
+  deHoje.forEach(p => { const k = por[p.pagamento] !== undefined ? p.pagamento : 'local'; por[k] += Number(p.total) || 0; });
+  return '<div class="resumo-tipos"><div class="resumo-titulo">💳 Pagamentos de hoje (como o cliente escolheu)</div>' +
+    '<div class="resumo-linha"><span>Pix</span><span>' + formatMoney(por.pix) + '</span></div>' +
+    '<div class="resumo-linha"><span>Dinheiro</span><span>' + formatMoney(por.dinheiro) + '</span></div>' +
+    '<div class="resumo-linha"><span>Pagar no local</span><span>' + formatMoney(por.local) + '</span></div></div>';
+}
+async function fecharCaixaC11(){
+  const hoje = hojeStr();
+  const vendasHoje = pedidosAdmin.filter(p => pedidoVendaHoje(p, hoje) && p.status !== 'cancelado');
+  const periodo = vendasPeriodoAtual(vendasHoje);
+  const totalPeriodo = periodo.reduce((x,p) => x + (Number(p.total) || 0), 0);
+  const abertas = mesasOcupadasAdmin(hoje);
+  const ok = await pedirConfirmacao('Fechar o caixa?', 'Período atual: ' + periodo.length + ' pedido(s) · ' + formatMoney(totalPeriodo) + '. Ao fechar, o período novo começa zerado aqui no Financeiro. Nada é apagado: vendas de hoje e histórico continuam.' + (abertas.length ? ' Atenção: ' + abertas.length + ' mesa(s) ainda aberta(s) (' + abertas.join(', ') + ') — elas continuam abertas.' : ''), 'Sim, fechar caixa');
+  if (!ok) return;
+  const fechamento = { em: Date.now(), data: hoje, pedidos: periodo.length, total: totalPeriodo };
+  configLoja.caixaFechadoEm = fechamento.em;
+  configLoja.caixaFechamentos = (Array.isArray(configLoja.caixaFechamentos) ? configLoja.caixaFechamentos : []).concat([fechamento]).slice(-60);
+  try { localStorage.setItem('camisa11mario_config', JSON.stringify(configLoja)); } catch(e){}
+  const ref = getConfigRef();
+  if (ref) { try { await ref.update({ caixaFechadoEm: configLoja.caixaFechadoEm, caixaFechamentos: configLoja.caixaFechamentos }); } catch(e){} }
+  showToast('Caixa fechado — período novo zerado 👍');
+  renderAdmin(); renderFinanceiro();
+}
+function textoRelatorioC11(){
+  const hoje = hojeStr();
+  const deHoje = pedidosAdmin.filter(p => pedidoVendaHoje(p, hoje) && p.status !== 'cancelado');
+  const vendas = deHoje.reduce((x,p) => x + (Number(p.total) || 0), 0);
+  const periodo = vendasPeriodoAtual(deHoje);
+  const totalPeriodo = periodo.reduce((x,p) => x + (Number(p.total) || 0), 0);
+  let custoProdutos = 0; const porItem = {};
+  deHoje.forEach(p => (p.itens || []).forEach(i => {
+    custoProdutos += custoDoItem(i.nome) * (Number(i.qtd) || 0);
+    const base = String(i.nome || '').replace(/\s*\(sem\s+.*\)\s*$/, '').trim();
+    porItem[base] = (porItem[base] || 0) + (Number(i.qtd) || 0);
+  }));
+  const fixosDia = ((Number(configLoja.finAluguel) || 0) + (configLoja.finSalarios || []).reduce((x,y) => x + (Number(y.valor) || 0), 0) + (configLoja.finDespesas || []).reduce((x,y) => x + (Number(y.valor) || 0), 0)) / 30;
+  const lucro = vendas - fixosDia - custoProdutos;
+  const porQuem = {};
+  deHoje.forEach(p => { const q = p.origem === 'garcom' ? (p.feitoPor || 'Garçom') : p.origem === 'admin' ? 'Admin/balcão' : 'Cliente na mesa'; if (!porQuem[q]) porQuem[q] = { n: 0, total: 0 }; porQuem[q].n++; porQuem[q].total += Number(p.total) || 0; });
+  const pag = { pix: 0, dinheiro: 0, local: 0 };
+  deHoje.forEach(p => { const k = pag[p.pagamento] !== undefined ? p.pagamento : 'local'; pag[k] += Number(p.total) || 0; });
+  const top = Object.keys(porItem).sort((a,b) => porItem[b] - porItem[a]).slice(0, 8);
+  const L = [];
+  L.push('🔥 *CAMISA11 do Mário — Relatório ' + hoje + '*');
+  L.push('💰 Vendas hoje: *' + formatMoney(vendas) + '* (' + deHoje.length + ' pedidos · ticket ' + formatMoney(deHoje.length ? vendas / deHoje.length : 0) + ')');
+  L.push('📦 Período atual: *' + formatMoney(totalPeriodo) + '* (' + periodo.length + ' pedidos)');
+  L.push('📈 Lucro estimado hoje: *' + formatMoney(lucro) + '* (custo produtos ' + formatMoney(custoProdutos) + ' · fixo do dia ' + formatMoney(fixosDia) + ')');
+  L.push('💳 Pix ' + formatMoney(pag.pix) + ' · Dinheiro ' + formatMoney(pag.dinheiro) + ' · No local ' + formatMoney(pag.local));
+  L.push('👥 Por funcionário:');
+  Object.keys(porQuem).sort((a,b) => porQuem[b].total - porQuem[a].total).forEach(q => L.push('• ' + q + ': ' + porQuem[q].n + ' pedidos · ' + formatMoney(porQuem[q].total)));
+  if (top.length) { L.push('🍖 Mais vendidos:'); top.forEach(nm => L.push('• ' + nm + ' ×' + porItem[nm])); }
+  const occ = mesasOcupadasAdmin(hoje);
+  const conta = Object.keys(mesasState || {}).filter(n => { const m = mesasState[n]; return m && m.contaPedida && !m.fechada; });
+  L.push('🪑 Mesas ocupadas: ' + occ.length + (conta.length ? ' · pedindo conta: ' + conta.join(', ') : ''));
+  return L.join('\n');
+}
+async function enviarRelatorioWhatsC11(){
+  const campo = document.getElementById('finWhatsRelatorio');
+  const digitado = campo ? campo.value : '';
+  let numero = normalizarWhatsEquipe(digitado || configLoja.whatsRelatorio || '');
+  if (numero === null || !numero) { showToast('Coloque o WhatsApp que vai receber o relatório (DDD + número)'); if (campo) campo.focus(); return; }
+  if (numero !== (configLoja.whatsRelatorio || '')) {
+    configLoja.whatsRelatorio = numero;
+    try { localStorage.setItem('camisa11mario_config', JSON.stringify(configLoja)); } catch(e){}
+    const ref = getConfigRef();
+    if (ref) { try { await ref.update({ whatsRelatorio: numero }); } catch(e){} }
+  }
+  window.open('https://wa.me/55' + numero + '?text=' + encodeURIComponent(textoRelatorioC11()), '_blank');
+}
+
 function renderFinanceiro(){
   const wrap = document.getElementById('adminFinanceiro');
   if (!wrap) return;
+  if (document.activeElement && document.activeElement.id === 'finWhatsRelatorio') return;
   const hoje = hojeStr();
   const deHoje = pedidosAdmin.filter(p => pedidoVendaHoje(p, hoje) && p.status !== 'cancelado');
   const vendas = deHoje.reduce((s, p) => s + (p.total || 0), 0);
@@ -2364,7 +2498,22 @@ function renderFinanceiro(){
   const linhasProdutos = Object.keys(porItem).sort().map(nm => '<div class="resumo-linha"><span>' + escapeHtml(nm) + ' ×' + porItem[nm].qtd + '</span><span>' + formatMoney(porItem[nm].receita) + (porItem[nm].custo ? ' · custo ' + formatMoney(porItem[nm].custo) : '') + '</span></div>').join('');
   const linhasSalarios = (configLoja.finSalarios || []).map(x => '<div class="resumo-linha"><span>👤 ' + escapeHtml(x.nome || 'Funcionário') + '</span><span>' + formatMoney(Number(x.valor) || 0) + '/mês</span></div>').join('');
   const linhasDespesas = (configLoja.finDespesas || []).map(x => '<div class="resumo-linha"><span>' + escapeHtml(x.nome || 'Despesa') + '</span><span>' + formatMoney(Number(x.valor) || 0) + '/mês</span></div>').join('');
+  const _periodo = vendasPeriodoAtual(deHoje);
+  const _totalPeriodo = _periodo.reduce((x,p) => x + (Number(p.total) || 0), 0);
+  const _fechadoEm = Number(configLoja.caixaFechadoEm) || 0;
+  const _desde = _fechadoEm && new Date(_fechadoEm).toLocaleDateString('pt-BR') === hoje ? 'desde ' + new Date(_fechadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'desde o começo do dia';
+  const _ultimoFech = (Array.isArray(configLoja.caixaFechamentos) && configLoja.caixaFechamentos.length) ? configLoja.caixaFechamentos[configLoja.caixaFechamentos.length - 1] : null;
+  const _campoRel = document.getElementById('finWhatsRelatorio');
+  const _relDigitado = _campoRel && (document.activeElement === _campoRel || _campoRel.value) ? _campoRel.value : null;
   wrap.innerHTML =
+    '<div class="resumo-tipos"><div class="resumo-titulo">📦 Período atual (' + _desde + ')</div>' +
+    '<div class="resumo-linha"><span>Total do período</span><b>' + formatMoney(_totalPeriodo) + '</b></div>' +
+    '<div class="resumo-linha"><span>Pedidos no período</span><span>' + _periodo.length + '</span></div>' +
+    (_ultimoFech ? '<div class="resumo-linha"><span>Último fechamento</span><span>' + escapeHtml(_ultimoFech.data || '') + ' · ' + formatMoney(Number(_ultimoFech.total) || 0) + '</span></div>' : '') +
+    '<button type="button" class="btn-primary" style="margin-top:10px;" onclick="fecharCaixaC11()">🧾 Fechar caixa (zera o período)</button>' +
+    '<div class="field" style="margin-top:14px;"><label>📲 WhatsApp que recebe o relatório</label>' +
+    '<input id="finWhatsRelatorio" type="tel" inputmode="tel" placeholder="Ex: (61) 99999-9999" autocomplete="off" value="' + escapeHtml(_relDigitado !== null ? _relDigitado : formatarWhatsEquipe(configLoja.whatsRelatorio)) + '"></div>' +
+    '<button type="button" class="btn-mini green" style="width:100%;padding:14px;font-size:15px;" onclick="enviarRelatorioWhatsC11()">📲 Enviar relatório via WhatsApp</button></div>' +
     '<div class="resumo-tipos"><div class="resumo-titulo">💰 Vendas de hoje</div>' +
     '<div class="resumo-linha"><span>Total vendido</span><b>' + formatMoney(vendas) + '</b></div>' +
     '<div class="resumo-linha"><span>Pedidos (sem cancelados)</span><span>' + nPed + '</span></div>' +
@@ -2382,6 +2531,8 @@ function renderFinanceiro(){
     '<div class="resumo-linha"><span>(−) Custo fixo do dia</span><span>− ' + formatMoney(fixosDia) + '</span></div>' +
     '<div class="resumo-linha"><span>(−) Custo dos produtos</span><span>− ' + formatMoney(custoProdutos) + '</span></div>' +
     '<div class="resumo-linha"><span><b>Lucro de hoje</b></span><b style="color:' + (lucro >= 0 ? '#16a34a' : '#dc2626') + ';">' + formatMoney(lucro) + '</b></div></div>' +
+    vendasPorFuncionarioHtml(deHoje) +
+    pagamentosHojeHtml(deHoje) +
     historicoVendasHtml() +
     '<p style="color:var(--ash);font-size:12px;line-height:1.5;">Aluguel, salários e despesas são editados na aba <b>Config</b> (seção Financeiro). O custo de cada produto é editado na aba <b>Cardápio</b>, no campo "Custo" de cada item.</p>';
 }
@@ -2417,13 +2568,42 @@ function adicionarFinSalario(){ if (!Array.isArray(configLoja.finSalarios)) conf
 function removerFinSalario(i){ if (Array.isArray(configLoja.finSalarios)) configLoja.finSalarios.splice(i, 1); renderFinConfig(); }
 function adicionarFinDespesa(){ if (!Array.isArray(configLoja.finDespesas)) configLoja.finDespesas = []; configLoja.finDespesas.push({ nome: '', valor: 0 }); renderFinConfig(); }
 function removerFinDespesa(i){ if (Array.isArray(configLoja.finDespesas)) configLoja.finDespesas.splice(i, 1); renderFinConfig(); }
+function mesasOcupadasAdmin(hoje){
+  const occ = {};
+  Object.keys(mesasState || {}).forEach(n => { const m = mesasState[n]; if (m && !m.fechada) occ[String(n)] = true; });
+  (pedidosAdmin || []).forEach(p => { if (p && pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa && p.status !== 'cancelado' && p.status !== 'entregue') occ[String(p.mesa)] = true; });
+  return Object.keys(occ);
+}
+function atualizarResumoTopoAdmin(){
+  const hoje = hojeStr();
+  const occ = mesasOcupadasAdmin(hoje);
+  const conta = Object.keys(mesasState || {}).filter(n => { const m = mesasState[n]; return m && m.contaPedida && !m.fechada; });
+  const elO = document.getElementById('statMesasOcupadas'); if (elO) elO.textContent = occ.length;
+  const elC = document.getElementById('statPedindoConta'); if (elC) elC.textContent = conta.length;
+  const boxC = document.getElementById('statContaBox'); if (boxC) boxC.classList.toggle('alerta-conta', conta.length > 0);
+  const vendasHoje = (pedidosAdmin || []).filter(p => pedidoVendaHoje(p, hoje) && p.status !== 'cancelado');
+  const elP = document.getElementById('statPeriodo'); if (elP) elP.textContent = formatMoney(vendasPeriodoAtual(vendasHoje).reduce((x,p) => x + (Number(p.total) || 0), 0));
+  const falta = [];
+  if (!configLoja.pixChave) falta.push('chave Pix');
+  if (!configLoja.waChurrasqueiro) falta.push('WhatsApp do churrasqueiro');
+  if (!configLoja.waCozinha) falta.push('WhatsApp da cozinha');
+  if (!configLoja.waCaixa) falta.push('WhatsApp do caixa');
+  const av = document.getElementById('avisoConfigFalta');
+  if (av) { av.style.display = falta.length ? 'block' : 'none'; av.textContent = falta.length ? '⚠️ Falta preencher na Config: ' + falta.join(', ') + '. Toque aqui para preencher.' : ''; }
+}
+function irSecaoConfig(id){
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function renderAdmin(){
   const lista = document.getElementById('adminLista');
   if (!lista) return;
   verificarViradaAdmin();
   const hoje = new Date().toLocaleDateString('pt-BR');
   const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje));
-  const visiveis = deHoje.filter(p => filtroAdmin === 'todos' ? p.status !== 'entregue' : p.status === filtroAdmin);
+  let visiveis = deHoje.filter(p => filtroAdmin === 'todos' ? p.status !== 'entregue' : p.status === filtroAdmin);
+  const _buscaP = ((document.getElementById('buscaAdminPedido') || {}).value || '').trim().toLowerCase();
+  if (_buscaP) visiveis = visiveis.filter(p => [p.num, p.nome, p.mesa ? 'mesa ' + p.mesa : '', p.status, (p.itens || []).map(i => i.nome).join(' ')].join(' ').toLowerCase().includes(_buscaP));
   visiveis.sort((a, b) => {
     const pend = p => (p.status === 'novo' || p.status === 'preparo') ? 0 : 1;
     const pa = pend(a), pb = pend(b);
@@ -2436,9 +2616,10 @@ function renderAdmin(){
   document.getElementById('statHoje').textContent = vendasHoje.length;
   document.getElementById('statTotalHoje').textContent = formatMoney(vendasHoje.reduce((s,p) => s + (p.total || 0), 0));
   renderResumoAdmin();
+  atualizarResumoTopoAdmin();
   renderFinanceiro();
   if (!visiveis.length) {
-    lista.innerHTML = '<div class="admin-empty">Nenhum pedido por aqui ainda.<br>Os pedidos das mesas aparecem aqui na hora.</div>';
+    lista.innerHTML = '<div class="admin-empty">' + (_buscaP ? 'Nada encontrado para essa busca.' : 'Nenhum pedido por aqui ainda.<br>Os pedidos das mesas aparecem aqui na hora.') + '</div>';
     return;
   }
   lista.innerHTML = visiveis.map(p => {
@@ -2474,7 +2655,12 @@ function renderAdmin(){
 }
 
 // ---------- LOGIN ADMIN ----------
+function _hashSessaoAdmin(v){ let h = 5381; const t = String(v || ''); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return 'h' + h.toString(36); }
+function sessaoAdminSalva(){
+  try { const v = localStorage.getItem('camisa11mario_admin_sessao'); return !!v && v === _hashSessaoAdmin(senhaAdmin()); } catch(e){ return false; }
+}
 function abrirSenhaAdmin(){
+  if (sessaoAdminSalva()) { entrarAdmin(); return; }
   document.getElementById('senhaErro').style.display = 'none';
   document.getElementById('senhaAdminInput').value = '';
   document.getElementById('senhaOverlay').classList.add('show');
@@ -2488,6 +2674,7 @@ function confirmarSenhaAdmin(){
 }
 function entrarAdmin(){
   adminLogado = true;
+  try { localStorage.setItem('camisa11mario_admin_sessao', _hashSessaoAdmin(senhaAdmin())); } catch(e){}
   document.getElementById('adminView').classList.add('show');
   verificarAssinatura();
   // Guia do teste grátis: mostra uma vez só, no primeiro acesso do admin, para o cliente já saber como usar.
@@ -2510,6 +2697,7 @@ function entrarAdmin(){
 }
 function sairAdmin(){
   adminLogado = false;
+  try { localStorage.removeItem('camisa11mario_admin_sessao'); } catch(e){}
   try { atualizarPresencaAdmin(); sincronizarPresencaCliente(); } catch(e){}
   document.getElementById('adminView').classList.remove('show');
   verificarAssinatura();
@@ -2519,6 +2707,7 @@ function trocarSenhaAdmin(){
   const v = document.getElementById('novaSenhaAdmin').value.trim();
   if (v.length < 4) { showToast('A senha precisa ter pelo menos 4 caracteres'); return; }
   try { localStorage.setItem('camisa11mario_admin_senha', v); } catch(e){}
+  try { localStorage.setItem('camisa11mario_admin_sessao', _hashSessaoAdmin(v)); } catch(e){}
   document.getElementById('novaSenhaAdmin').value = '';
   const s = document.getElementById('senhaAdminAtual');
   if (s) s.innerHTML = '🔑 Senha atual do admin neste aparelho: <b>' + escapeHtml(v) + '</b>';
@@ -2528,7 +2717,9 @@ function trocarSenhaAdmin(){
 // ---------- PEDIDO FEITO PELO ADMIN (mesa/balcão) ----------
 function iniciarPedidoAdmin(){
   modoAdmin = true;
+  const _sess = (function(){ try { return localStorage.getItem('camisa11mario_admin_sessao'); } catch(e){ return null; } })();
   sairAdmin();
+  try { if (_sess) localStorage.setItem('camisa11mario_admin_sessao', _sess); } catch(e){}
   document.getElementById('adminBanner').classList.add('show');
   document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fa-solid fa-check"></i> Salvar pedido';
   window.scrollTo(0, 0);
@@ -4066,10 +4257,13 @@ function renderMesasAdmin(){
   });
   pedidosAdmin.forEach(p => { if (pedidoVisivelHoje(p, hoje) && p.tipo === 'mesa' && p.mesa) numeros[String(p.mesa)] = true; });
   Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada && !mesaPrecisaAtencao(n, hoje)) delete numeros[n]; });
-  const lista = Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
+  let lista = Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
+  const _buscaM = ((document.getElementById('buscaAdminMesa') || {}).value || '').trim().toLowerCase();
+  if (_buscaM) lista = lista.filter(n => ('mesa ' + n + ' ' + pedidosDaMesa(n, hoje).map(p => p.nome || '').join(' ')).toLowerCase().includes(_buscaM));
   const contasPendentes = lista.filter(n => mesasState[n] && mesasState[n].contaPedida).length;
   const tabMesas = document.querySelector('[data-aba="mesas"]');
-  if (tabMesas) { tabMesas.textContent = contasPendentes > 0 ? 'Mesas (' + contasPendentes + ' conta!)' : 'Mesas'; tabMesas.classList.toggle('pisca-vermelho', contasPendentes > 0); }
+  if (tabMesas) { tabMesas.textContent = contasPendentes > 0 ? '🪑 Mesas (' + contasPendentes + ' conta!)' : '🪑 Mesas'; tabMesas.classList.toggle('pisca-vermelho', contasPendentes > 0); }
+  atualizarResumoTopoAdmin();
   if (!lista.length) {
     wrap.innerHTML = '<div class="admin-empty">Nenhuma mesa aberta hoje.</div>';
     return;
@@ -4401,8 +4595,10 @@ function renderConfigCardapio(){
   const wrap = document.getElementById('adminCardapio');
   if (!wrap) return;
   let html = '';
+  const _buscaC = ((document.getElementById('buscaAdminCardapio') || {}).value || '').trim().toLowerCase();
   CATEGORIAS.forEach(cat => {
-    const itens = CARDAPIO.filter(i => i.categoria === cat.id);
+    const itens = CARDAPIO.filter(i => i.categoria === cat.id && (!_buscaC || (i.nome + ' ' + (i.desc || '') + ' ' + cat.nome).toLowerCase().includes(_buscaC)));
+    if (_buscaC && !itens.length) return;
     html += '<div class="cfg-cat"><div class="cfg-cat-title">' + cat.nome + '<button class="btn-mini" style="flex:0 0 auto;min-width:0;padding:8px 12px;" onclick="adicionarItemCardapio(\'' + cat.id + '\')">+ Adicionar</button></div>';
     itens.forEach(item => {
       html += '<div class="cfg-item' + (itemAtivo(item) ? '' : ' inativo') + '">' +
@@ -4580,13 +4776,14 @@ function carregarConfigLoja(){
       try { localStorage.setItem('camisa11mario_config', JSON.stringify(configLoja)); } catch(e){}
     }
     atualizarPixCheckout();
+    if (adminLogado) atualizarResumoTopoAdmin();
     if (adminLogado && abaAdmin === 'config') renderConfigLoja();
   });
 }
 function renderConfigLoja(){
   const g = id => document.getElementById(id);
   if (!g('cfgPixChave')) return;
-  const idsCfg = ['cfgPixChave', 'cfgPixNome', 'cfgWaChurrasqueiro', 'cfgWaCozinha', 'cfgWaCaixa'];
+  const idsCfg = ['cfgPixChave', 'cfgPixNome', 'cfgWaChurrasqueiro', 'cfgWaCozinha', 'cfgWaCaixa', 'cfgWhatsRelatorio'];
   const digitado = {};
   idsCfg.forEach(id => { const el = g(id); if (el && (el.value || document.activeElement === el)) digitado[id] = el.value; });
   const foco = document.activeElement && document.activeElement.id;
@@ -4596,6 +4793,7 @@ function renderConfigLoja(){
   g('cfgWaChurrasqueiro').value = (id => id in digitado ? digitado[id] : (configLoja.waChurrasqueiro || ''))('cfgWaChurrasqueiro');
   g('cfgWaCozinha').value = (id => id in digitado ? digitado[id] : (configLoja.waCozinha || ''))('cfgWaCozinha');
   g('cfgWaCaixa').value = (id => id in digitado ? digitado[id] : (configLoja.waCaixa || ''))('cfgWaCaixa');
+  if (g('cfgWhatsRelatorio')) g('cfgWhatsRelatorio').value = (id => id in digitado ? digitado[id] : formatarWhatsEquipe(configLoja.whatsRelatorio))('cfgWhatsRelatorio');
   if (foco && foco in digitado) { const el = g(foco); if (el) { el.focus(); if (pos !== null) { try { el.setSelectionRange(pos, pos); } catch(e){} } } }
   const rotBox = g('cfgRoteamento');
   if (rotBox) {
@@ -4653,7 +4851,7 @@ async function salvarConfigLoja(automatico){
   const finAluguel = parseFloat(String((document.getElementById('cfgFinAluguel') || {}).value || '0').replace(',', '.')) || 0;
   const roteamentoSel = {};
   document.querySelectorAll('[data-roteamento-cat]').forEach(s2 => { if (s2.value) roteamentoSel[s2.dataset.roteamentoCat] = s2.value; });
-  configLoja = { ...configLoja, pixChave: g('cfgPixChave'), pixNome: g('cfgPixNome'), waChurrasqueiro: g('cfgWaChurrasqueiro'), waCozinha: g('cfgWaCozinha'), waCaixa: g('cfgWaCaixa'), finAluguel, finSalarios: configLoja.finSalarios || [], finDespesas: configLoja.finDespesas || [], roteamento: Object.keys(roteamentoSel).length ? Object.assign({}, ROTEAMENTO_PADRAO, roteamentoSel) : (configLoja.roteamento || ROTEAMENTO_PADRAO) };
+  configLoja = { ...configLoja, pixChave: g('cfgPixChave'), pixNome: g('cfgPixNome'), waChurrasqueiro: g('cfgWaChurrasqueiro'), waCozinha: g('cfgWaCozinha'), waCaixa: g('cfgWaCaixa'), whatsRelatorio: (normalizarWhatsEquipe(g('cfgWhatsRelatorio')) || ''), finAluguel, finSalarios: configLoja.finSalarios || [], finDespesas: configLoja.finDespesas || [], roteamento: Object.keys(roteamentoSel).length ? Object.assign({}, ROTEAMENTO_PADRAO, roteamentoSel) : (configLoja.roteamento || ROTEAMENTO_PADRAO) };
   try { localStorage.setItem('camisa11mario_config', JSON.stringify(configLoja)); } catch(e){}
   const ref = getConfigRef();
   if (!ref) { if (!automatico) showToast('Sem conexão — salvo só neste aparelho'); atualizarPixCheckout(); return; }
