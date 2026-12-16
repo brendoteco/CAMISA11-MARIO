@@ -64,9 +64,9 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>Camisa 11 Mário - Cardápio Digital</title>
-<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-saida-hoje-organizada -->
+<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-filas-admin-cozinha-churrasqueiro -->
 <script>/*AUDITORIA-16-12 auto-update + toque cedo (camisa11mario)*/
-(function(){var VERSAO_ATUAL='2026-12-16-saida-hoje-organizada';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
+(function(){var VERSAO_ATUAL='2026-12-16-filas-admin-cozinha-churrasqueiro';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
 window.__filaToqueCedo=[];window.__toqueCedoPronto=false;
 ['abrirSenhaAdmin','abrirEquipe','abrirQrCardapio','fecharQrCardapio','abrirMinhaConta','abrirMeuPedido','irParaCardapio','irParaAdicionarPessoa','trocarIdentidade','confirmarSenhaAdmin','fecharSenhaAdmin','abrirCart','fecharCart','abrirCheckout','enviarPedido'].forEach(function(n){window[n]=function(){window.__filaToqueCedo.push([n,[].slice.call(arguments)])}});
 function editando(){try{return !!document.querySelector('.overlay.show,.admin-view.show')||!!document.querySelector('input:focus,textarea:focus,select:focus')}catch(e){return false}}
@@ -429,6 +429,27 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 .saida-item .q.falta{color:#fbbf24;}
 .saida-vazio{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;}
 @media (max-width:380px){.saida-grade{grid-template-columns:minmax(0,1fr) 34px 46px 46px;column-gap:4px;}.saida-item{font-size:13.5px;}.saida-stat b{font-size:20px;}}
+/* Filas da cozinha/churrasqueiro no admin (ao vivo) */
+.fila-admin-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;}
+.fila-admin-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.fila-admin-titulo{font-weight:900;font-size:16px;line-height:1.2;}
+.fila-admin-qtd{flex:none;background:rgba(251,191,36,.16);color:#fbbf24;border:1px solid rgba(251,191,36,.45);border-radius:100px;padding:5px 10px;font-size:12.5px;font-weight:900;white-space:nowrap;}
+.fila-admin-qtd.ok{background:rgba(74,222,128,.14);color:#4ade80;border-color:rgba(74,222,128,.45);}
+.fila-admin-pedido{border-top:1px solid var(--line);padding:10px 0 2px;}
+.fila-admin-pedido:first-of-type{border-top:none;}
+.fila-admin-pedido-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px;}
+.fila-admin-mesa{font-weight:900;font-size:15px;line-height:1.25;min-width:0;overflow-wrap:break-word;}
+.fila-admin-meta{font-size:12.5px;opacity:.82;line-height:1.35;margin-top:2px;overflow-wrap:break-word;}
+.fila-admin-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px;}
+.fila-admin-item .nm{min-width:0;line-height:1.3;overflow-wrap:break-word;}
+.fila-admin-item .nm b{font-size:15px;}
+.fila-admin-selos{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.fila-selo{border-radius:100px;padding:3px 8px;font-size:11.5px;font-weight:900;white-space:nowrap;}
+.fila-selo.fazer{background:rgba(251,191,36,.16);color:#fbbf24;}
+.fila-selo.pronto{background:rgba(74,222,128,.16);color:#4ade80;}
+.fila-selo.entregue{background:rgba(255,255,255,.08);opacity:.85;}
+.fila-admin-vazio{font-size:14px;font-weight:800;color:#4ade80;padding:4px 0 2px;}
+
 
 .garcom-aguardando{color:#FF5252;font-weight:700;border-top:none;padding-left:14px;}
 .garcom-aguardando span, .garcom-aguardando b{color:#FF5252;}
@@ -2525,6 +2546,63 @@ function mesasAbertasHoje(){
   Object.keys(numeros).forEach(n => { const m = mesasState[n]; if (m && m.fechada && !mesaPrecisaAtencao(n, hoje)) delete numeros[n]; });
   return Object.keys(numeros).sort((a,b) => Number(a) - Number(b));
 }
+// ---------- FILAS COZINHA / CHURRASQUEIRO NO ADMIN (ao vivo) ----------
+// O admin vê tudo que falta entregar em cada fila, por mesa/pedido/item,
+// respeitando o Entreguei parcial do garçom: item já entregue sai daqui,
+// pronto aguardando o garçom continua aparecendo como pronto.
+function filasAdminHtml(deHoje){
+  const destinos = [
+    { id: 'cozinha', titulo: '🍲 Cozinha — falta entregar', porCampo: 'cozinhaPor', viuCampo: 'cozinhaViu', quem: 'cozinha' },
+    { id: 'churrasqueiro', titulo: '🥩 Churrasqueiro — falta entregar', porCampo: 'churrasqueiroPor', viuCampo: 'churrasqueiroViu', quem: 'churrasqueiro' }
+  ];
+  const abertos = (deHoje || []).filter(p => p.status !== 'cancelado' && p.status !== 'entregue')
+    .slice().sort((a,b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+  let html = '<div class="saida-cab"><div class="saida-titulo">👀 Filas ao vivo</div><div class="saida-mesas">cozinha + churrasqueiro</div></div>';
+  destinos.forEach(d => {
+    const pedidos = [];
+    let totFazer = 0, totPronto = 0, totFalta = 0;
+    abertos.forEach(p => {
+      const itens = linhasEntregaPedido(p).filter(l => l.destino === d.id && l.restante > 0);
+      if (!itens.length) return;
+      pedidos.push({ p, itens });
+      itens.forEach(l => { totFazer += l.faltamFazer; totPronto += l.prontoPendente; totFalta += l.restante; });
+    });
+    html += '<div class="fila-admin-card"><div class="fila-admin-cab"><div class="fila-admin-titulo">' + d.titulo + '</div>'
+      + '<div class="fila-admin-qtd' + (totFalta ? '' : ' ok') + '">' + (totFalta ? '⏳ ' + totFalta + ' faltando' : '✅ nada faltando') + '</div></div>'
+      + '<div class="saida-stats">'
+      + '<div class="saida-stat falta"><b>' + totFazer + '</b><span>⏳ Falta fazer</span></div>'
+      + '<div class="saida-stat ent"><b>' + totPronto + '</b><span>✅ Pronto p/ garçom</span></div>'
+      + '<div class="saida-stat"><b>' + pedidos.length + '</b><span>Pedidos</span></div>'
+      + '</div>';
+    if (!pedidos.length) html += '<div class="fila-admin-vazio">✅ Nada faltando entregar aqui.</div>';
+    pedidos.forEach(({ p, itens }) => {
+      const onde = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
+      const meta = [];
+      if (p.nome) meta.push(escapeHtml(p.nome));
+      if (p.hora) meta.push(escapeHtml(p.hora));
+      if (p[d.porCampo]) meta.push('👀 ' + escapeHtml(p[d.porCampo]) + ' preparando');
+      else if (p[d.viuCampo]) meta.push('👀 ' + d.quem + ' já viu');
+      else meta.push('⏳ aguardando ' + d.quem + ' ver');
+      if (p.garcom) meta.push('🤝 garçom ' + escapeHtml(p.garcom));
+      html += '<div class="fila-admin-pedido"><div class="fila-admin-pedido-cab"><div>'
+        + '<div class="fila-admin-mesa">' + onde + ' · Pedido #' + escapeHtml(String(p.num || '')) + '</div>'
+        + '<div class="fila-admin-meta">' + meta.join(' · ') + '</div></div>'
+        + '<div>' + htmlCronometroPedido(p) + '</div></div>';
+      itens.forEach(l => {
+        const selos = [];
+        if (l.faltamFazer > 0) selos.push('<span class="fila-selo fazer">⏳ ' + l.faltamFazer + ' fazer</span>');
+        if (l.prontoPendente > 0) selos.push('<span class="fila-selo pronto">✅ ' + l.prontoPendente + ' pronto</span>');
+        if (l.entregue > 0) selos.push('<span class="fila-selo entregue">já entregue ' + l.entregue + '/' + l.total + '</span>');
+        html += '<div class="fila-admin-item"><span class="nm"><b>' + l.restante + 'x</b> ' + escapeHtml(l.nome)
+          + (l.deJantinha ? ' <span style="opacity:.75;">(da jantinha)</span>' : '') + '</span>'
+          + '<span class="fila-admin-selos">' + selos.join('') + '</span></div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+  return html;
+}
 // ---------- RESUMO AO VIVO (mesas abertas + saída de produtos) ----------
 function renderResumoAdmin(){
   const box = document.getElementById('resumoAdmin');
@@ -2577,7 +2655,7 @@ function renderResumoAdmin(){
     });
     linhas += '</div>';
   });
-  box.innerHTML = '<div class="resumo-tipos saida-box"><div class="saida-cab"><div class="saida-titulo">📦 Saída de hoje (ao vivo)</div><div class="saida-mesas">🪑 ' + abertas.length + ' mesa' + (abertas.length === 1 ? '' : 's') + ' aberta' + (abertas.length === 1 ? '' : 's') + '</div></div>' + (linhas || '<div class="saida-vazio">Nenhum produto vendido hoje ainda</div>') + '</div>';
+  box.innerHTML = '<div class="resumo-tipos saida-box">' + filasAdminHtml(deHoje) + '<div class="saida-cab"><div class="saida-titulo">📦 Saída de hoje (ao vivo)</div><div class="saida-mesas">🪑 ' + abertas.length + ' mesa' + (abertas.length === 1 ? '' : 's') + ' aberta' + (abertas.length === 1 ? '' : 's') + '</div></div>' + (linhas || '<div class="saida-vazio">Nenhum produto vendido hoje ainda</div>') + '</div>';
 }
 // ---------- CUSTO DO PRODUTO (para o lucro) ----------
 function custoDoItem(nome){
