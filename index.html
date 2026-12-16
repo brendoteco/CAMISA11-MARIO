@@ -64,9 +64,9 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>Camisa 11 Mário - Cardápio Digital</title>
-<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-pedido-manual-garcom -->
+<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-entreguei-checklist -->
 <script>/*AUDITORIA-16-12 auto-update + toque cedo (camisa11mario)*/
-(function(){var VERSAO_ATUAL='2026-12-16-pedido-manual-garcom';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
+(function(){var VERSAO_ATUAL='2026-12-16-entreguei-checklist';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
 window.__filaToqueCedo=[];window.__toqueCedoPronto=false;
 ['abrirSenhaAdmin','abrirEquipe','abrirQrCardapio','fecharQrCardapio','abrirMinhaConta','abrirMeuPedido','irParaCardapio','irParaAdicionarPessoa','trocarIdentidade','confirmarSenhaAdmin','fecharSenhaAdmin','abrirCart','fecharCart','abrirCheckout','enviarPedido'].forEach(function(n){window[n]=function(){window.__filaToqueCedo.push([n,[].slice.call(arguments)])}});
 function editando(){try{return !!document.querySelector('.overlay.show,.admin-view.show')||!!document.querySelector('input:focus,textarea:focus,select:focus')}catch(e){return false}}
@@ -574,6 +574,31 @@ button.selo-nao-pago{cursor:pointer;}
 .manual-footer{position:sticky;bottom:0;background:rgba(20,16,14,.97);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));}
 .manual-footer .btn-primary{padding:19px;font-size:17px;}
 #manualView .field input,#manualView .field select,#manualView .field textarea{font-size:16px;padding:14px;}
+
+/* ---------- ENTREGUEI: checklist do pedido inteiro ---------- */
+#entregaChecklistOverlay{z-index:130;}
+#entregaChecklistOverlay .sheet{max-height:94vh;}
+.entrega-sub{font-size:13.5px;color:var(--ash);line-height:1.45;margin:0 0 12px;}
+.entrega-acoes-rapidas{display:flex;gap:8px;margin-bottom:12px;}
+.entrega-grupo-titulo{font-family:'Oswald';font-size:16px;text-transform:uppercase;letter-spacing:.4px;color:var(--gold);margin:16px 0 8px;}
+.entrega-linha{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;}
+.entrega-linha.selecionada{border-color:#22c55e;background:rgba(34,197,94,.13);}
+.entrega-linha.ja-entregue{opacity:.62;cursor:default;}
+.entrega-check{width:34px;height:34px;border-radius:10px;border:2px solid var(--ash);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0;}
+.entrega-linha.selecionada .entrega-check{background:#16a34a;border-color:#16a34a;}
+.entrega-info{flex:1;min-width:0;}
+.entrega-nome{font-size:16px;font-weight:800;line-height:1.25;}
+.entrega-status{font-size:12.5px;color:var(--ash);line-height:1.4;margin-top:3px;}
+.entrega-status .ok{color:#4be38a;font-weight:800;}
+.entrega-status .fila{color:#ffb020;font-weight:800;}
+.entrega-stepper{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.entrega-stepper button{width:44px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:24px;font-weight:900;cursor:pointer;font-family:'Inter';}
+.entrega-stepper button.mais{background:#16a34a;color:#fff;border-color:transparent;}
+.entrega-stepper button:disabled{opacity:.35;}
+.entrega-stepper span{min-width:28px;text-align:center;font-size:18px;font-weight:900;}
+.entrega-resumo{font-size:14px;font-weight:800;text-align:center;margin:10px 0;}
+@media (max-width:430px){.entrega-linha{padding:10px 8px;gap:7px}.entrega-check{width:30px;height:30px}.entrega-stepper button{width:40px;height:46px}.entrega-nome{font-size:15px}}
+
 .admin-view{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;flex-direction:column;overflow-y:auto;}
 .admin-view.show{display:flex;}
 .admin-header{position:sticky;top:0;z-index:5;background:rgba(20,16,14,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -1168,6 +1193,31 @@ button.stat-box:active{transform:scale(.97);}
   </div>
 </div>
 
+
+
+<!-- ENTREGUEI (garçom): checklist do pedido inteiro -->
+<div class="overlay" id="entregaChecklistOverlay" onclick="if(event.target===this) fecharEntregaChecklist()">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 id="entregaChecklistTitulo">✅ O que foi entregue?</h2>
+      <button onclick="fecharEntregaChecklist()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="sheet-body">
+      <p class="entrega-sub" id="entregaChecklistSub">Marque tudo que você já entregou na mesa. O que marcar sai da fila da cozinha e do churrasqueiro, mesmo se eles ainda não marcaram pronto.</p>
+      <div class="entrega-acoes-rapidas">
+        <button class="btn-mini" onclick="marcarTudoEntregaChecklist()">Marcar tudo</button>
+        <button class="btn-mini" onclick="limparEntregaChecklist()">Limpar marcação</button>
+      </div>
+      <div id="entregaChecklistLista"></div>
+      <div class="entrega-resumo" id="entregaChecklistResumo"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-primary" id="entregaChecklistConfirmar" onclick="confirmarEntregaChecklist()">✅ Confirmar entrega</button>
+      <button class="btn-mini" id="entregaChecklistDesfazer" onclick="desfazerUltimaEntrega(entregaChecklistKey)" style="width:100%;margin-top:8px;display:none;">↩️ Desfazer última entrega</button>
+      <button class="btn-mini" onclick="fecharEntregaChecklist()" style="width:100%;margin-top:8px;">Cancelar</button>
+    </div>
+  </div>
+</div>
 
 <!-- VIRADA DO DIA (pedidos abertos de outro dia — só o admin decide) -->
 <div class="overlay" id="viradaOverlay">
@@ -2215,6 +2265,15 @@ function iniciarEscutaAdmin(){
       const cozinhaFicouPronta = !antes.cozinhaPronto && p.cozinhaPronto;
       const espetoFicouPronto = !antes.churrasqueiroPronto && p.churrasqueiroPronto;
       pedidosAdmin[i] = p; renderAdmin(); if (papelAtivo) renderEquipe();
+      if ((papelAtivo === 'cozinha' || papelAtivo === 'churrasqueiro') && p.status !== 'entregue') {
+        const destinoPapel = papelAtivo;
+        const entregueAntes = linhasEntregaPedido(antes).filter(l => l.destino === destinoPapel).reduce((s,l) => s + l.entregue, 0);
+        const entregueAgora = linhasEntregaPedido(p).filter(l => l.destino === destinoPapel).reduce((s,l) => s + l.entregue, 0);
+        if (entregueAgora > entregueAntes) {
+          const ondeParcial = p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada';
+          showToast('✅ Garçom ' + (p.garcom || '') + ' entregou parte do pedido #' + (p.num || '') + ' (' + ondeParcial + ') — saiu da sua fila');
+        }
+      }
       if (antes.status !== 'entregue' && p.status === 'entregue' && (papelAtivo === 'cozinha' || papelAtivo === 'churrasqueiro')) {
         const ondeEnt = p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada';
         showToast('✅ Garçom ' + (p.entreguePor || p.garcom || '') + ' entregou o pedido #' + (p.num || '') + ' (' + ondeEnt + ') — saiu da sua fila');
@@ -2242,16 +2301,18 @@ function mudarStatusPedido(key, status){
     if (status === 'entregue') {
       if (!p.entregueEm) p.entregueEm = Date.now();
       const m = {};
-      const partes = dividirPedido(p);
-      [partes.espetos, partes.marmitas, partes.garcom].forEach(arr => arr.forEach(i => {
-        const nm = String(i.nome || '').trim(); if (nm) m[nm] = (m[nm] || 0) + (Number(i.qtd) || 0);
-      }));
+      const detalhes = {};
+      linhasEntregaPedido(p).forEach(l => {
+        m[l.nome] = (m[l.nome] || 0) + l.total;
+        detalhes[l.chave] = l.total;
+      });
       p.garcomEntregueItens = m;
+      p.garcomEntregueDetalhes = detalhes;
     }
     renderAdmin();
   }
   if (!initFirebase()) return;
-  try { const u = { status: status }; if (status === 'entregue' && p && p.garcomEntregueItens) u.garcomEntregueItens = p.garcomEntregueItens; if (status === 'entregue' && p && p.entregueEm) u.entregueEm = p.entregueEm; fbRef.child(key).update(u); } catch(e){}
+  try { const u = { status: status }; if (status === 'entregue' && p && p.garcomEntregueItens) { u.garcomEntregueItens = p.garcomEntregueItens; u.garcomEntregueDetalhes = p.garcomEntregueDetalhes || null; } if (status === 'entregue' && p && p.entregueEm) u.entregueEm = p.entregueEm; fbRef.child(key).update(u); } catch(e){}
 }
 
 async function cancelarPedido(key){
@@ -2350,6 +2411,16 @@ async function salvarEditarPedido(){
     });
     p.garcomEntregueItens = novo;
     update.garcomEntregueItens = novo;
+    const detalhesNovos = {};
+    linhasEntregaPedido(p).forEach(l => { if (l.entregue > 0) detalhesNovos[l.chave] = l.entregue; });
+    p.garcomEntregueDetalhes = detalhesNovos;
+    update.garcomEntregueDetalhes = detalhesNovos;
+    if (p.status === 'entregue' && !tudoEntregue(p)) {
+      p.status = statusAposEntrega(p);
+      update.status = p.status;
+      update.entreguePor = null; update.entregueEm = null;
+      delete p.entreguePor; delete p.entregueEm;
+    }
     // Se a edição deixou o pedido todo entregue (ex.: reduziu a quantidade
     // até o que já tinha sido entregue), encerra o pedido.
     if (p.status !== 'entregue' && p.status !== 'cancelado' && tudoEntregue(p)) {
@@ -2390,24 +2461,31 @@ function mesaInfoAdmin(p){
 }
 // ---------- STATUS DAS PARTES (quem viu / preparou / entregou) ----------
 function statusPartesAdmin(p){
-  const partes = dividirPedido(p);
+  const linhasEntrega = linhasEntregaPedido(p);
   const linhas = [];
-  if (partes.marmitas.length) {
-    if (p.cozinhaPronto) linhas.push('🍲 Marmita: ✅ pronta por <b>' + escapeHtml(p.cozinhaPor || '') + '</b>');
-    else if (p.cozinhaPor) linhas.push('🍲 Marmita: 👀 <b>' + escapeHtml(p.cozinhaPor) + '</b> viu e está preparando');
-    else if (p.cozinhaViu) linhas.push('🍲 Marmita: 👀 a cozinha já viu — aguardando preparo');
-    else linhas.push('🍲 Marmita: ⏳ aguardando a cozinha ver');
-  }
-  if (partes.espetos.length) {
-    if (p.churrasqueiroPronto) linhas.push('🥩 Espetinho: ✅ pronto por <b>' + escapeHtml(p.churrasqueiroPor || '') + '</b>');
-    else if (p.churrasqueiroPor) linhas.push('🥩 Espetinho: 👀 <b>' + escapeHtml(p.churrasqueiroPor) + '</b> viu e está preparando');
-    else if (p.churrasqueiroViu) linhas.push('🥩 Espetinho: 👀 o churrasqueiro já viu — aguardando preparo');
-    else linhas.push('🥩 Espetinho: ⏳ aguardando o churrasqueiro ver');
-  }
+  const linhaParte = (destino, icone, rotulo, prontoCampo, porCampo, viuCampo, quem) => {
+    const parte = linhasEntrega.filter(l => l.destino === destino);
+    if (!parte.length) return;
+    const total = parte.reduce((s,l) => s + l.total, 0);
+    const entregue = parte.reduce((s,l) => s + l.entregue, 0);
+    const restante = parte.reduce((s,l) => s + l.restante, 0);
+    const prontoPendente = parte.reduce((s,l) => s + l.prontoPendente, 0);
+    const faltamFazer = parte.reduce((s,l) => s + l.faltamFazer, 0);
+    const detRestante = parte.filter(l => l.restante > 0).map(l => l.restante + 'x ' + l.nome).join(', ');
+    if (restante <= 0) linhas.push(icone + ' ' + rotulo + ': ✅ entregue pelo garçom — saiu da fila');
+    else if (entregue > 0) linhas.push(icone + ' ' + rotulo + ': ✅ ' + entregue + '/' + total + ' entregue · faltam <b>' + escapeHtml(detRestante) + '</b>' + (faltamFazer > 0 ? ' na fila' : ' prontos para o garçom'));
+    else if (prontoPendente >= total) linhas.push(icone + ' ' + rotulo + ': ✅ pronto' + (p[porCampo] ? ' por <b>' + escapeHtml(p[porCampo]) + '</b>' : '') + ' — aguardando o garçom');
+    else if (prontoPendente > 0) linhas.push(icone + ' ' + rotulo + ': ✅ ' + prontoPendente + '/' + total + ' pronto · faltam <b>' + escapeHtml(detRestante) + '</b>');
+    else if (p[porCampo]) linhas.push(icone + ' ' + rotulo + ': 👀 <b>' + escapeHtml(p[porCampo]) + '</b> viu e está preparando');
+    else if (p[viuCampo]) linhas.push(icone + ' ' + rotulo + ': 👀 ' + quem + ' já viu — aguardando preparo');
+    else linhas.push(icone + ' ' + rotulo + ': ⏳ aguardando ' + quem + ' ver');
+  };
+  linhaParte('cozinha', '🍲', 'Cozinha', 'cozinhaPronto', 'cozinhaPor', 'cozinhaViu', 'a cozinha');
+  linhaParte('churrasqueiro', '🥩', 'Churrasqueiro', 'churrasqueiroPronto', 'churrasqueiroPor', 'churrasqueiroViu', 'o churrasqueiro');
   const detGarcomPend = detalhesGarcom(p);
   if (detGarcomPend) linhas.push('🤝 Para o garçom buscar: ' + escapeHtml(detGarcomPend));
   if (p.status === 'entregue') linhas.push('🤝 Entrega: ✅ entregue por <b>' + escapeHtml(p.entreguePor || p.garcom || '') + '</b>');
-  else if (detalhesEntregues(p)) linhas.push('🤝 Entrega: parcial — já entregue <b>' + escapeHtml(detalhesEntregues(p)) + '</b>' + (p.garcom ? ' · com o garçom <b>' + escapeHtml(p.garcom) + '</b>' : ''));
+  else if (detalhesEntregues(p)) linhas.push('🤝 Entrega: parcial — já entregue <b>' + escapeHtml(detalhesEntregues(p)) + '</b> · faltam <b>' + escapeHtml(detalhesRestantesEntrega(p)) + '</b>' + (p.garcom ? ' · com o garçom <b>' + escapeHtml(p.garcom) + '</b>' : ''));
   else if (p.garcom) linhas.push('🤝 Entrega: com o garçom <b>' + escapeHtml(p.garcom) + '</b>');
   else linhas.push('🤝 Entrega: ⏳ aguardando o garçom');
   return '<div class="pedido-obs">' + linhas.join('<br>') + '</div>';
@@ -2432,6 +2510,7 @@ function renderResumoAdmin(){
   const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado');
   const porItem = {};
   deHoje.forEach(p => {
+    const entregueRestante = Object.assign({}, p.garcomEntregueItens || {});
     (p.itens || []).forEach(i => {
       const base = String(i.nome || '').replace(/\s*\(sem\s+.*\)\s*$/, '').trim();
       const cat = categoriaDoItemPedido(i);
@@ -2439,6 +2518,13 @@ function renderResumoAdmin(){
       if (!porItem[chave]) porItem[chave] = { cat, total: 0, entregues: 0 };
       porItem[chave].total += (Number(i.qtd) || 0);
       if (p.status === 'entregue') porItem[chave].entregues += (Number(i.qtd) || 0);
+      else {
+        const nomeExato = String(i.nome || '').trim();
+        const disponivel = Math.max(0, Number(entregueRestante[nomeExato]) || 0);
+        const entregueItem = Math.min(Number(i.qtd) || 0, disponivel);
+        entregueRestante[nomeExato] = disponivel - entregueItem;
+        porItem[chave].entregues += entregueItem;
+      }
     });
   });
   const cats = [
@@ -3546,6 +3632,9 @@ function statusClientePedido(p){
     if (p.tipo === 'retirada') return '<div style="font-size:13px;font-weight:800;color:#16a34a;">✅ Pedido retirado — obrigado!</div>';
     return '<div style="font-size:13px;font-weight:800;color:#16a34a;">✅ Entregue na sua mesa' + (p.entreguePor ? ' pelo garçom ' + escapeHtml(p.entreguePor) : '') + '</div>';
   }
+  if (detalhesEntregues(p)) {
+    return '<div style="font-size:13px;font-weight:800;color:#16a34a;">✅ Entrega parcial — já chegou: ' + escapeHtml(detalhesEntregues(p)) + '<br><span style="color:var(--ash);">Ainda falta: ' + escapeHtml(detalhesRestantesEntrega(p)) + '</span></div>';
+  }
   if (p.status === 'pronto') {
     if (p.tipo === 'retirada') return '<div style="font-size:13px;font-weight:800;color:#16a34a;">📦 Está pronto — pode buscar na loja!</div>';
     if (p.tipo === 'entrega') return '<div style="font-size:13px;font-weight:800;color:#16a34a;">✅ Pronto — já vai sair para entrega</div>';
@@ -3779,39 +3868,90 @@ function prontosEfetivos(p, mapaCampo, flagCampo, itensParte){
   if (m) return m;
   return {};
 }
-function detalhesProntosPendentes(p, mapaCampo, flagCampo, itensParte){
-  const e = p.garcomEntregueItens || {};
-  const m = prontosEfetivos(p, mapaCampo, flagCampo, itensParte);
-  const porNome = {};
-  Object.keys(m).forEach(nm => {
-    const pr = Number(m[nm]) || 0;
-    const en = Math.min(Number(e[nm]) || 0, pr);
-    const resto = pr - en;
-    if (resto > 0) porNome[nm] = resto;
-  });
-  return Object.keys(porNome).sort().map(nm => porNome[nm] + 'x ' + nm).join(', ');
-}
-function detalhesEspetosProntos(p){
-  return detalhesProntosPendentes(p, 'churrasqueiroProntoItens', 'churrasqueiroPronto', dividirPedido(p).espetos);
-}
-function detalhesMarmitasProntas(p){
-  return detalhesProntosPendentes(p, 'cozinhaProntoItens', 'cozinhaPronto', dividirPedido(p).marmitas);
-}
-function detalhesFaltamPreparo(p){
+function chaveEntregaDetalhe(destino, nome){ return destino + '|' + encodeURIComponent(String(nome || '').trim()); }
+// Linhas do pedido por destino (churrasqueiro/cozinha/garçom), já com
+// total, pronto, entregue, restante, pronto aguardando o garçom e o que
+// ainda falta fazer. Entregue pelo garçom conta como concluído na fila,
+// mesmo se a cozinha/churrasqueiro não teve tempo de marcar pronto.
+function linhasEntregaPedido(p){
   const partes = dividirPedido(p);
-  const lista = [];
-  [['espetos', 'churrasqueiroProntoItens', 'churrasqueiroPronto'], ['marmitas', 'cozinhaProntoItens', 'cozinhaPronto']].forEach(([campo, mapaCampo, flagCampo]) => {
-    const tot = {};
-    partes[campo].forEach(i => { const nm = String(i.nome || '').trim(); if (nm) tot[nm] = (tot[nm] || 0) + (Number(i.qtd) || 0); });
-    const tudoPronto = p.status === 'pronto' || p[flagCampo];
-    const mapa = tudoPronto ? null : (p[mapaCampo] || {});
-    Object.keys(tot).sort().forEach(nm => {
-      const pronto = tudoPronto ? tot[nm] : (Number(mapa[nm]) || 0);
-      const falta = tot[nm] - pronto;
-      if (falta > 0) lista.push(falta + 'x ' + nm);
+  const grupos = [
+    ['churrasqueiro', partes.espetos],
+    ['cozinha', partes.marmitas],
+    ['garcom', partes.garcom],
+    ['outros', partes.outros]
+  ];
+  const prontosGrill = prontosEfetivos(p, 'churrasqueiroProntoItens', 'churrasqueiroPronto', partes.espetos);
+  const prontosCozinha = prontosEfetivos(p, 'cozinhaProntoItens', 'cozinhaPronto', partes.marmitas);
+  const mapa = {};
+  const linhas = [];
+  grupos.forEach(([destino, itens]) => {
+    (itens || []).forEach(i => {
+      const nome = String(i.nome || '').trim();
+      if (!nome) return;
+      const chave = chaveEntregaDetalhe(destino, nome);
+      if (!mapa[chave]) {
+        mapa[chave] = { chave, destino, nome, total: 0, pronto: 0, entregue: 0, restante: 0, prontoPendente: 0, faltamFazer: 0, deJantinha: false };
+        linhas.push(mapa[chave]);
+      }
+      mapa[chave].total += (Number(i.qtd) || 0);
+      if (i.deJantinha) mapa[chave].deJantinha = true;
     });
   });
-  return lista.join(', ');
+  linhas.forEach(l => {
+    if (l.destino === 'churrasqueiro') l.pronto = Math.min(Number(prontosGrill[l.nome]) || 0, l.total);
+    else if (l.destino === 'cozinha') l.pronto = Math.min(Number(prontosCozinha[l.nome]) || 0, l.total);
+    else l.pronto = l.total;
+  });
+  const detalhes = p.garcomEntregueDetalhes;
+  if (detalhes && typeof detalhes === 'object' && Object.keys(detalhes).length) {
+    linhas.forEach(l => { l.entregue = Math.min(Math.max(0, Number(detalhes[l.chave]) || 0), l.total); });
+  } else {
+    // Pedidos antigos só têm o mapa agregado por nome: distribui primeiro
+    // para o que estava pronto/com o garçom, que era o que podia entregar.
+    const agregado = Object.assign({}, p.garcomEntregueItens || {});
+    const porNome = {};
+    linhas.forEach(l => { (porNome[l.nome] = porNome[l.nome] || []).push(l); });
+    Object.keys(porNome).forEach(nome => {
+      let falta = Math.max(0, Number(agregado[nome]) || 0);
+      const ordenadas = porNome[nome].slice().sort((a,b) => (b.pronto - a.pronto));
+      ordenadas.forEach(l => { const vai = Math.min(l.pronto, falta); l.entregue += vai; falta -= vai; });
+      ordenadas.forEach(l => { const vai = Math.min(l.total - l.entregue, falta); l.entregue += vai; falta -= vai; });
+    });
+  }
+  linhas.forEach(l => {
+    l.restante = Math.max(0, l.total - l.entregue);
+    l.prontoPendente = Math.max(0, Math.min(l.pronto, l.total) - l.entregue);
+    l.faltamFazer = Math.max(0, l.total - Math.max(l.pronto, l.entregue));
+  });
+  return linhas;
+}
+function detalhesRestantesEntrega(p){
+  return linhasEntregaPedido(p).filter(l => l.restante > 0).map(l => l.restante + 'x ' + l.nome).join(', ');
+}
+function statusAposEntrega(p){
+  if (!p || p.status === 'cancelado') return p ? p.status : 'novo';
+  const linhas = linhasEntregaPedido(p);
+  if (linhas.length && linhas.every(l => l.restante <= 0)) return 'entregue';
+  const faltamFazer = linhas.reduce((s,l) => s + ((l.destino === 'cozinha' || l.destino === 'churrasqueiro') ? l.faltamFazer : 0), 0);
+  if (!faltamFazer) return 'pronto';
+  if (detalhesEntregues(p) || p.cozinhaPor || p.churrasqueiroPor || p.garcom || p.status === 'preparo' || p.status === 'pronto') return 'preparo';
+  return 'novo';
+}
+function detalhesProntosPendentes(p, destino){
+  return linhasEntregaPedido(p).filter(l => l.destino === destino && l.prontoPendente > 0)
+    .map(l => l.prontoPendente + 'x ' + l.nome).join(', ');
+}
+function detalhesEspetosProntos(p){
+  return detalhesProntosPendentes(p, 'churrasqueiro');
+}
+function detalhesMarmitasProntas(p){
+  return detalhesProntosPendentes(p, 'cozinha');
+}
+function detalhesFaltamPreparo(p){
+  return linhasEntregaPedido(p)
+    .filter(l => (l.destino === 'cozinha' || l.destino === 'churrasqueiro') && l.faltamFazer > 0)
+    .map(l => l.faltamFazer + 'x ' + l.nome).join(', ');
 }
 function totaisItensPedido(p){
   const partes = dividirPedido(p);
@@ -3832,39 +3972,21 @@ function detalhesEntregues(p){
   return nomes.map(nm => Math.min(Number(e[nm]) || 0, tot[nm]) + 'x ' + nm).join(', ');
 }
 function tudoEntregue(p){
-  const tot = totaisItensPedido(p);
-  const m = p.garcomEntregueItens || {};
-  return Object.keys(tot).every(nm => (Number(m[nm]) || 0) >= tot[nm]);
+  const linhas = linhasEntregaPedido(p);
+  return linhas.length > 0 && linhas.every(l => l.restante <= 0);
 }
 function marmitasProntas(p){
-  const partes = dividirPedido(p);
-  if (!partes.marmitas.length) return true;
-  if (p.status === 'pronto') return true;
-  if (p.cozinhaProntoItens) {
-    const tot = {};
-    partes.marmitas.forEach(i => { const nm = String(i.nome || '').trim(); if (nm) tot[nm] = (tot[nm] || 0) + (Number(i.qtd) || 0); });
-    return Object.keys(tot).every(nm => (Number(p.cozinhaProntoItens[nm]) || 0) >= tot[nm]);
-  }
-  return !!p.cozinhaPronto;
+  // Entregue pelo garçom também conclui a parte da cozinha.
+  return linhasEntregaPedido(p).filter(l => l.destino === 'cozinha').every(l => l.faltamFazer <= 0);
 }
 function espetosProntos(p){
-  const partes = dividirPedido(p);
-  if (!partes.espetos.length) return true;
-  if (p.status === 'pronto') return true;
-  if (p.churrasqueiroProntoItens) {
-    const tot = {};
-    partes.espetos.forEach(i => { const nm = String(i.nome || '').trim(); if (nm) tot[nm] = (tot[nm] || 0) + (Number(i.qtd) || 0); });
-    return Object.keys(tot).every(nm => (Number(p.churrasqueiroProntoItens[nm]) || 0) >= tot[nm]);
-  }
-  return !!p.churrasqueiroPronto;
+  // Entregue pelo garçom também conclui a parte do churrasqueiro.
+  return linhasEntregaPedido(p).filter(l => l.destino === 'churrasqueiro').every(l => l.faltamFazer <= 0);
 }
 function detalhesGarcom(p){
-  const partes = dividirPedido(p);
-  if (!partes.garcom.length) return '';
-  const e = p.garcomEntregueItens || {};
-  const por = {};
-  partes.garcom.forEach(i => { const nm = String(i.nome || '').trim(); if (!nm) return; const resto = Math.max(0, (Number(i.qtd) || 0) - Math.min(Number(e[nm]) || 0, Number(i.qtd) || 0)); if (resto > 0) por[nm] = (por[nm] || 0) + resto; });
-  return Object.keys(por).sort().map(nm => por[nm] + 'x ' + nm).join(', ');
+  return linhasEntregaPedido(p)
+    .filter(l => (l.destino === 'garcom' || l.destino === 'outros') && l.restante > 0)
+    .map(l => l.restante + 'x ' + l.nome).join(', ');
 }
 let pedidoDestaqueGarcom = null;
 function renderAlertaProntoGarcom(){
@@ -4237,7 +4359,8 @@ function renderMesasGarcom(lista, hoje){
           const comOutro = p.garcom && p.garcom !== garcomLogado;
           html += '<div class="pedido-acoes">' +
             (!entregue && !comOutro ? '<button class="btn-mini primary" onclick="aceitarPedidoGarcom(\'' + p._key + '\')">Deixa comigo</button>' : '') +
-            (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">Entreguei</button>' : '') +
+            (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">' + (detalhesEntregues(p) ? 'Entreguei mais' : 'Entreguei') + '</button>' : '') +
+            (p.ultimaEntregaGarcom && (!p.garcom || comigo) ? '<button class="btn-mini" onclick="desfazerUltimaEntrega(\'' + p._key + '\')">↩️ Desfazer entrega</button>' : '') +
             (comOutro && !entregue ? '<span style="font-size:12px;color:var(--ash);align-self:center;">Está com ' + escapeHtml(p.garcom) + '</span>' : '') +
             '</div>';
         });
@@ -5755,7 +5878,8 @@ function renderGarcom(){
       (!entregue && detalhesEspetosProntos(p) ? '<div class="pedido-obs pronto-churrasco">🥩 Espetinhos prontos: ' + escapeHtml(detalhesEspetosProntos(p)) + (p.churrasqueiroPor ? ' — feitos por <b>' + escapeHtml(p.churrasqueiroPor) + '</b>' : '') + '</div>' : '') +
       '<div class="pedido-acoes">' +
       (!entregue && !comOutro ? '<button class="btn-mini primary" onclick="aceitarPedidoGarcom(\'' + p._key + '\')">Deixa comigo</button>' : '') +
-      (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">Entreguei</button>' : '') +
+      (!entregue && (comigo || !p.garcom) ? '<button class="btn-mini green" onclick="entregarPedidoGarcom(\'' + p._key + '\')">' + (detalhesEntregues(p) ? 'Entreguei mais' : 'Entreguei') + '</button>' : '') +
+            (p.ultimaEntregaGarcom && (!p.garcom || comigo) ? '<button class="btn-mini" onclick="desfazerUltimaEntrega(\'' + p._key + '\')">↩️ Desfazer entrega</button>' : '') +
       (comOutro && !entregue ? '<span style="font-size:12px;color:var(--ash);align-self:center;">Está com ' + escapeHtml(p.garcom) + '</span>' : '') +
       '</div>' +
       (pedidoCompleto ? '<div class="pedido-obs pronto-completo">✅ Pedido completo — pode buscar</div>' : '') +
@@ -5773,117 +5897,232 @@ async function aceitarPedidoGarcom(key){
   try { await fbRef.child(key).update({ garcom: garcomLogado, garcomEm: Date.now() }); } catch(e){}
   showToast('Pedido #' + (p.num || '') + ' é com você! 🤝');
 }
-async function entregarPedidoGarcom(key){
+let entregaChecklistKey = null;
+let entregaSelecao = {};
+function entregarPedidoGarcom(key){ abrirEntregaChecklist(key); }
+function abrirEntregaChecklist(key){
   const p = pedidosAdmin.find(x => x._key === key);
   if (!p || !garcomLogado) return;
-  if (p.status === 'entregue') return;
+  if (p.status === 'entregue' || p.status === 'cancelado') return;
   if (p.garcom && p.garcom !== garcomLogado) { showToast('Está com o garçom ' + p.garcom); return; }
-  const partesEntrega = dividirPedido(p);
-  // Entrega por item: só o que está pronto (menos o já entregue) + os itens
-  // do garçom (que não dependem de pronto). Soma ao mapa, não substitui.
-  const novos = Object.assign({}, p.garcomEntregueItens || {});
-  let entregouAlgo = false;
-  const totaisParte = itens => {
-    const t = {};
-    itens.forEach(i => { const nm = String(i.nome || '').trim(); if (nm) t[nm] = (t[nm] || 0) + (Number(i.qtd) || 0); });
-    return t;
+  entregaChecklistKey = key;
+  entregaSelecao = {};
+  // Já vem marcado o que está pronto e os itens do garçom; o que ainda
+  // está na fila ele marca na mão se já pegou na correria (ex.: contrafilé).
+  linhasEntregaPedido(p).forEach(l => {
+    entregaSelecao[l.chave] = (l.destino === 'cozinha' || l.destino === 'churrasqueiro') ? l.prontoPendente : l.restante;
+  });
+  renderEntregaChecklist();
+  document.getElementById('entregaChecklistOverlay').classList.add('show');
+}
+function fecharEntregaChecklist(){
+  document.getElementById('entregaChecklistOverlay').classList.remove('show');
+  entregaChecklistKey = null;
+  entregaSelecao = {};
+}
+function renderEntregaChecklist(){
+  const p = pedidosAdmin.find(x => x._key === entregaChecklistKey);
+  const lista = document.getElementById('entregaChecklistLista');
+  if (!p || !lista) return;
+  const onde = p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? 'Entrega' : 'Retirada';
+  document.getElementById('entregaChecklistTitulo').textContent = '✅ O que foi entregue? · ' + onde;
+  document.getElementById('entregaChecklistSub').textContent = 'Pedido #' + (p.num || '') + ' · ' + (p.nome || '') + ' — marque tudo que você já entregou. O que marcar sai da fila da cozinha e do churrasqueiro, mesmo se eles ainda não marcaram pronto.';
+  const titulos = { churrasqueiro: '🥩 Churrasqueiro', cozinha: '🍲 Cozinha', garcom: '🤝 Garçom' };
+  let grupoAtual = '';
+  let html = '';
+  linhasEntregaPedido(p).forEach(l => {
+    const grupo = (l.destino === 'garcom' || l.destino === 'outros') ? 'garcom' : l.destino;
+    if (grupo !== grupoAtual) { grupoAtual = grupo; html += '<div class="entrega-grupo-titulo">' + titulos[grupo] + '</div>'; }
+    const sel = Math.min(Math.max(0, Number(entregaSelecao[l.chave]) || 0), l.restante);
+    entregaSelecao[l.chave] = sel;
+    let status = '';
+    if (l.restante <= 0) status = '<span class="ok">✅ Já entregue tudo</span>';
+    else if (l.destino === 'garcom' || l.destino === 'outros') status = '<span class="ok">🤝 Item do garçom</span>';
+    else if (l.prontoPendente > 0 && l.faltamFazer > 0) status = '<span class="ok">✅ ' + l.prontoPendente + ' pronto</span> · <span class="fila">⏳ ' + l.faltamFazer + ' ainda na fila — marque se já pegou</span>';
+    else if (l.prontoPendente > 0) status = '<span class="ok">✅ Pronto para entregar</span>';
+    else status = '<span class="fila">⏳ Ainda na fila — marque se já pegou e entregou</span>';
+    if (l.entregue > 0 && l.restante > 0) status += '<br><span class="ok">Já entregue: ' + l.entregue + ' de ' + l.total + '</span>';
+    html += '<div class="entrega-linha' + (sel > 0 ? ' selecionada' : '') + (l.restante <= 0 ? ' ja-entregue' : '') + '" data-entrega-chave="' + escapeHtml(l.chave) + '" onclick="alternarEntregaChecklist(this)">' +
+      '<div class="entrega-check">' + (sel > 0 ? '✓' : '') + '</div>' +
+      '<div class="entrega-info"><div class="entrega-nome">' + l.total + 'x ' + escapeHtml(l.nome) + (l.deJantinha ? ' <small>(na jantinha)</small>' : '') + '</div>' +
+      '<div class="entrega-status">' + status + '</div></div>' +
+      '<div class="entrega-stepper" onclick="event.stopPropagation()">' +
+      '<button type="button" data-entrega-chave="' + escapeHtml(l.chave) + '" onclick="alterarEntregaChecklist(this,-1)" ' + (sel <= 0 ? 'disabled' : '') + '>−</button>' +
+      '<span>' + sel + '</span>' +
+      '<button type="button" class="mais" data-entrega-chave="' + escapeHtml(l.chave) + '" onclick="alterarEntregaChecklist(this,1)" ' + (sel >= l.restante ? 'disabled' : '') + '>+</button>' +
+      '</div></div>';
+  });
+  lista.innerHTML = html || '<div class="admin-empty">Pedido sem itens.</div>';
+  const totalSel = Object.values(entregaSelecao).reduce((s,v) => s + (Number(v) || 0), 0);
+  document.getElementById('entregaChecklistResumo').textContent = totalSel ? ('Entregando agora: ' + totalSel + ' item(ns)') : 'Marque pelo menos 1 item entregue';
+  const btn = document.getElementById('entregaChecklistConfirmar');
+  btn.disabled = !totalSel;
+  btn.textContent = totalSel ? ('✅ Confirmar entrega (' + totalSel + ')') : '✅ Confirmar entrega';
+  document.getElementById('entregaChecklistDesfazer').style.display = p.ultimaEntregaGarcom ? 'block' : 'none';
+}
+function alternarEntregaChecklist(el){
+  const p = pedidosAdmin.find(x => x._key === entregaChecklistKey);
+  if (!p || !el) return;
+  const chave = el.dataset.entregaChave;
+  const linha = linhasEntregaPedido(p).find(l => l.chave === chave);
+  if (!linha || linha.restante <= 0) return;
+  entregaSelecao[chave] = (Number(entregaSelecao[chave]) || 0) > 0 ? 0 : linha.restante;
+  renderEntregaChecklist();
+}
+function alterarEntregaChecklist(el, delta){
+  const p = pedidosAdmin.find(x => x._key === entregaChecklistKey);
+  if (!p || !el) return;
+  const chave = el.dataset.entregaChave;
+  const linha = linhasEntregaPedido(p).find(l => l.chave === chave);
+  if (!linha) return;
+  entregaSelecao[chave] = Math.min(linha.restante, Math.max(0, (Number(entregaSelecao[chave]) || 0) + delta));
+  renderEntregaChecklist();
+}
+function marcarTudoEntregaChecklist(){
+  const p = pedidosAdmin.find(x => x._key === entregaChecklistKey);
+  if (!p) return;
+  linhasEntregaPedido(p).forEach(l => { entregaSelecao[l.chave] = l.restante; });
+  renderEntregaChecklist();
+}
+function limparEntregaChecklist(){
+  Object.keys(entregaSelecao).forEach(k => { entregaSelecao[k] = 0; });
+  renderEntregaChecklist();
+}
+async function confirmarEntregaChecklist(){
+  const key = entregaChecklistKey;
+  const p = pedidosAdmin.find(x => x._key === key);
+  if (!p || !garcomLogado) return;
+  if (p.status === 'entregue' || p.status === 'cancelado') { fecharEntregaChecklist(); return; }
+  if (p.garcom && p.garcom !== garcomLogado) { showToast('Está com o garçom ' + p.garcom); return; }
+  const linhas = linhasEntregaPedido(p);
+  const selecionadas = linhas.map(l => ({ linha: l, qtd: Math.min(l.restante, Math.max(0, Number(entregaSelecao[l.chave]) || 0)) })).filter(x => x.qtd > 0);
+  if (!selecionadas.length) { showToast('Marque o que foi entregue'); return; }
+  const antes = {
+    garcomEntregueItens: Object.assign({}, p.garcomEntregueItens || {}),
+    garcomEntregueDetalhes: Object.assign({}, p.garcomEntregueDetalhes || {}),
+    status: p.status || 'novo',
+    entreguePor: p.entreguePor || null,
+    entregueEm: p.entregueEm || null,
+    garcom: p.garcom || null
   };
-  const entregarNomes = (totais, prontos) => {
-    Object.keys(totais).forEach(nm => {
-      const qtd = totais[nm];
-      const pronto = Math.min(Number(prontos[nm]) || 0, qtd);
-      const ja = Math.min(Number(novos[nm]) || 0, qtd);
-      const vai = Math.max(0, pronto - ja);
-      if (vai > 0) { novos[nm] = ja + vai; entregouAlgo = true; }
-    });
-  };
-  entregarNomes(totaisParte(partesEntrega.espetos), prontosEfetivos(p, 'churrasqueiroProntoItens', 'churrasqueiroPronto', partesEntrega.espetos));
-  entregarNomes(totaisParte(partesEntrega.marmitas), prontosEfetivos(p, 'cozinhaProntoItens', 'cozinhaPronto', partesEntrega.marmitas));
-  const totGarcom = totaisParte(partesEntrega.garcom);
-  entregarNomes(totGarcom, totGarcom);
-  // Itens sem categoria não vão para nenhuma fila: entregam com o garçom.
-  const totOutros = totaisParte(partesEntrega.outros);
-  entregarNomes(totOutros, totOutros);
-  if (!entregouAlgo) { showToast('Nada pronto para entregar ainda'); return; }
-  const faltaCozinha = partesEntrega.marmitas.length > 0 && !marmitasProntas(p);
-  const faltaChurras = partesEntrega.espetos.length > 0 && !espetosProntos(p);
-  if (faltaCozinha || faltaChurras) {
-    const quemFalta = (faltaCozinha && faltaChurras) ? 'a cozinha e o churrasqueiro' : faltaCozinha ? 'a cozinha' : 'o churrasqueiro';
-    const okEntregar = await pedirConfirmacao('Entregar antes de ficar pronto?', 'Ainda falta ' + quemFalta + ' marcar como pronto neste pedido. Vou entregar só o que já está pronto — o resto continua no pedido. Quer entregar mesmo assim?');
-    if (!okEntregar) return;
-  }
-  p.garcomEntregueItens = novos;
+  const detalhes = {};
+  const agregado = {};
+  linhas.forEach(l => {
+    const sel = selecionadas.find(x => x.linha.chave === l.chave);
+    const final = Math.min(l.total, l.entregue + (sel ? sel.qtd : 0));
+    if (final > 0) detalhes[l.chave] = final;
+    if (final > 0) agregado[l.nome] = (agregado[l.nome] || 0) + final;
+  });
+  p.garcomEntregueDetalhes = detalhes;
+  p.garcomEntregueItens = agregado;
   p.garcom = garcomLogado;
+  p.garcomEm = Date.now();
   const completo = tudoEntregue(p);
-  const update = { garcomEntregueItens: novos, garcom: garcomLogado };
-  if (completo) {
-    p.status = 'entregue'; p.entreguePor = garcomLogado; p.entregueEm = Date.now();
-    update.status = 'entregue'; update.entreguePor = garcomLogado; update.entregueEm = Date.now();
-  }
-  renderGarcom(); renderAdmin();
+  p.status = statusAposEntrega(p);
+  if (completo) { p.entreguePor = garcomLogado; p.entregueEm = Date.now(); }
+  else { delete p.entreguePor; delete p.entregueEm; }
+  const itensAgora = {};
+  selecionadas.forEach(x => { itensAgora[x.linha.chave] = x.qtd; });
+  p.ultimaEntregaGarcom = { antes, por: garcomLogado, em: Date.now(), itens: itensAgora };
+  const update = {
+    garcomEntregueDetalhes: detalhes,
+    garcomEntregueItens: agregado,
+    garcom: garcomLogado,
+    garcomEm: p.garcomEm,
+    status: p.status,
+    entreguePor: completo ? p.entreguePor : null,
+    entregueEm: completo ? p.entregueEm : null,
+    ultimaEntregaGarcom: p.ultimaEntregaGarcom
+  };
+  fecharEntregaChecklist();
+  renderGarcom(); renderAdmin(); atualizarVistasCliente();
   try { await fbRef.child(key).update(update); } catch(e){}
-  showToast(completo ? 'Entregue! O admin já foi avisado ✅' : '✅ Entregue o que estava pronto! O resto continua no pedido.');
+  showToast(completo ? 'Entregue! O admin já foi avisado ✅' : '✅ Entrega parcial registrada! O resto continua no pedido.');
+}
+async function desfazerUltimaEntrega(key){
+  const p = pedidosAdmin.find(x => x._key === key);
+  if (!p || !garcomLogado || !p.ultimaEntregaGarcom || !p.ultimaEntregaGarcom.antes) return;
+  if (p.garcom && p.garcom !== garcomLogado) { showToast('Está com o garçom ' + p.garcom); return; }
+  const antes = p.ultimaEntregaGarcom.antes;
+  p.garcomEntregueItens = Object.assign({}, antes.garcomEntregueItens || {});
+  p.garcomEntregueDetalhes = Object.assign({}, antes.garcomEntregueDetalhes || {});
+  p.status = antes.status || statusAposEntrega(p);
+  if (antes.entreguePor) p.entreguePor = antes.entreguePor; else delete p.entreguePor;
+  if (antes.entregueEm) p.entregueEm = antes.entregueEm; else delete p.entregueEm;
+  p.garcom = garcomLogado;
+  delete p.ultimaEntregaGarcom;
+  const update = {
+    garcomEntregueItens: p.garcomEntregueItens,
+    garcomEntregueDetalhes: p.garcomEntregueDetalhes,
+    status: p.status,
+    entreguePor: antes.entreguePor || null,
+    entregueEm: antes.entregueEm || null,
+    garcom: garcomLogado,
+    ultimaEntregaGarcom: null
+  };
+  if (entregaChecklistKey === key) fecharEntregaChecklist();
+  renderGarcom(); renderAdmin(); atualizarVistasCliente();
+  try { await fbRef.child(key).update(update); } catch(e){}
+  showToast('↩️ Entrega desfeita — os itens voltaram para a fila');
 }
 function renderParteView(papel){
   const lista = document.getElementById('garcomLista');
   if (!lista) return;
   const pp = papelInfo(papel);
   const hoje = hojeStr();
-  const campoItens = papel === 'cozinha' ? 'marmitas' : 'espetos';
-  const prontoCampo = papel === 'cozinha' ? 'cozinhaPronto' : 'churrasqueiroPronto';
-  const porCampo = papel === 'cozinha' ? 'cozinhaPor' : 'churrasqueiroPor';
-  const deHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && p.status !== 'entregue' && dividirPedido(p)[campoItens].length > 0);
+  const destino = papel;
+  const todosHoje = pedidosAdmin.filter(p => pedidoVisivelHoje(p, hoje) && p.status !== 'cancelado' && linhasEntregaPedido(p).some(l => l.destino === destino));
+  // Sai da fila o que o garçom já entregou, mesmo sem marcar pronto aqui.
+  const deHoje = todosHoje.filter(p => p.status !== 'entregue' && linhasEntregaPedido(p).some(l => l.destino === destino && l.restante > 0));
   deHoje.sort((a,b) => (b.ts || 0) - (a.ts || 0));
   const viuCampo = papel === 'cozinha' ? 'cozinhaViu' : 'churrasqueiroViu';
   const vistaAberta = document.getElementById('garcomView') && document.getElementById('garcomView').classList.contains('show');
   if (vistaAberta) {
     deHoje.forEach(p => {
-      if (p.status !== 'entregue' && !p[viuCampo]) {
+      if (!p[viuCampo]) {
         p[viuCampo] = Date.now();
         try { if (fbRef) fbRef.child(p._key).update({ [viuCampo]: p[viuCampo] }); } catch(e){}
       }
     });
   }
-  document.getElementById('garcomStatAbertos').textContent = deHoje.filter(p => !p[prontoCampo]).length;
-  document.getElementById('garcomStatEntregues').textContent = deHoje.filter(p => p[prontoCampo]).length;
-  if (!deHoje.length) { lista.innerHTML = '<div class="admin-empty">Nenhum pedido para a ' + (papel === 'cozinha' ? 'cozinha' : 'churrasqueira') + ' hoje ainda.<br>Quando chegar um, ele aparece aqui.</div>'; return; }
-  const dicaFiltroParte = papel === 'cozinha' ? 'Mostrando só os itens da cozinha — o resto vai para o churrasqueiro ou para o garçom.' : 'Mostrando só os itens da churrasqueira — o resto vai para a cozinha ou para o garçom.';
-  const pendentesEntrega = deHoje.filter(p => p.status !== 'entregue');
-  const totaisTipos = {};
-  pendentesEntrega.forEach(p => { dividirPedido(p)[campoItens].forEach(i => { const nm = String(i.nome || '').trim(); if (nm) totaisTipos[nm] = (totaisTipos[nm] || 0) + (Number(i.qtd) || 0); }); });
-  const totaisProntos = {};
-  const totaisAguardando = {};
-  const mapaProntos = papel === 'cozinha' ? 'cozinhaProntoItens' : 'churrasqueiroProntoItens';
-  const flagPronto = papel === 'cozinha' ? 'cozinhaPronto' : 'churrasqueiroPronto';
-  pendentesEntrega.forEach(p => {
-    const e = p.garcomEntregueItens || {};
-    const m = p[mapaProntos];
-    const porNome = {};
-    if (m) Object.keys(m).forEach(nm => { porNome[nm] = (porNome[nm] || 0) + (Number(m[nm]) || 0); });
-    else if (p[flagPronto]) dividirPedido(p)[campoItens].forEach(i => { const nm = String(i.nome || '').trim(); if (nm) porNome[nm] = (porNome[nm] || 0) + (Number(i.qtd) || 0); });
-    Object.keys(porNome).forEach(nm => {
-      const pr = porNome[nm];
-      const en = Math.min(Number(e[nm]) || 0, pr);
-      totaisProntos[nm] = (totaisProntos[nm] || 0) + pr;
-      totaisAguardando[nm] = (totaisAguardando[nm] || 0) + Math.max(0, pr - en);
+  const concluidos = todosHoje.filter(p => linhasEntregaPedido(p).filter(l => l.destino === destino).every(l => l.faltamFazer <= 0)).length;
+  document.getElementById('garcomStatAbertos').textContent = deHoje.length;
+  document.getElementById('garcomStatEntregues').textContent = concluidos;
+  if (!deHoje.length) { lista.innerHTML = '<div class="admin-empty">Nenhum pedido aguardando na ' + (papel === 'cozinha' ? 'cozinha' : 'churrasqueira') + '.<br>O que o garçom já entregou saiu da fila. ✅</div>'; return; }
+  const dicaFiltroParte = papel === 'cozinha' ? 'Mostrando só o que ainda falta da cozinha — o que o garçom entregou já saiu da fila.' : 'Mostrando só o que ainda falta da churrasqueira — o que o garçom entregou já saiu da fila.';
+  const porNome = {};
+  deHoje.forEach(p => {
+    linhasEntregaPedido(p).filter(l => l.destino === destino && l.restante > 0).forEach(l => {
+      if (!porNome[l.nome]) porNome[l.nome] = { restante: 0, faltamFazer: 0, aguardando: 0 };
+      porNome[l.nome].restante += l.restante;
+      porNome[l.nome].faltamFazer += l.faltamFazer;
+      porNome[l.nome].aguardando += l.prontoPendente;
     });
   });
-  const linhasResumoTipos = Object.keys(totaisTipos).sort().map(nm => {
-    const prontos = totaisProntos[nm] || 0;
-    const aguardando = totaisAguardando[nm] || 0;
-    const faltam = totaisTipos[nm] - prontos;
-    let linha = '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + faltam + ' para fazer (de ' + totaisTipos[nm] + ')</b></div>';
-    if (aguardando > 0) linha += '<div class="resumo-linha garcom-aguardando"><span>🔴 Garçom ainda não pegou:</span><b>' + aguardando + '</b></div>';
+  const ehCozinha = papel === 'cozinha';
+  const linhasResumoTipos = Object.keys(porNome).sort().map(nm => {
+    const it = porNome[nm];
+    let linha = '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><b>×' + it.faltamFazer + ' para fazer</b></div>';
+    if (it.aguardando > 0) linha += '<div class="resumo-linha garcom-aguardando"><span>🔴 Garçom ainda não pegou:</span><b>' + it.aguardando + '</b></div>';
     return linha;
   }).join('');
-  const resumoTiposHtml = linhasResumoTipos ? '<div class="resumo-tipos resumo-parte"><div class="resumo-titulo">' + (papel === 'cozinha' ? '🍲 Itens da cozinha para entregar' : '🥩 Itens da churrasqueira para entregar') + '</div>' + linhasResumoTipos + '</div>' : '';
-  const ehCozinha = papel === 'cozinha';
-  const registroProntosHtml = linhasResumoTipos ? '<div class="resumo-tipos"><div class="resumo-titulo">' + (ehCozinha ? '✅ Registrar prontas — vai para as mesas que pediram primeiro' : '✅ Registrar prontos — vai para as mesas que pediram primeiro') + '</div>' + Object.keys(totaisTipos).sort().map(nm => '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><span><input type="number" min="0" max="' + (totaisTipos[nm] - (totaisProntos[nm] || 0)) + '" value="' + (((ehCozinha ? prontaQtdDigitadoCozinha[nm] : prontoQtdDigitado[nm]) || 0) || '') + '" placeholder="0" data-' + (ehCozinha ? 'marmita-pronta' : 'espeto-pronto') + '="' + escapeHtml(nm) + '" oninput="' + (ehCozinha ? 'salvarQtdProntaCozinha' : 'salvarQtdPronto') + '(this)" style="width:64px;text-align:center;padding:4px;border-radius:6px;border:1px solid var(--line);"> <small>/' + (totaisTipos[nm] - (totaisProntos[nm] || 0)) + '</small></span></div>').join('') + '<button class="btn-mini green" style="width:100%;margin-top:8px;" onclick="' + (ehCozinha ? 'registrarProntasCozinha' : 'registrarProntos') + '()">' + (ehCozinha ? '✅ Registrar prontas' : '✅ Registrar prontos') + '</button></div>' : '';
+  const resumoTiposHtml = linhasResumoTipos ? '<div class="resumo-tipos resumo-parte"><div class="resumo-titulo">' + (ehCozinha ? '🍲 Itens da cozinha que ainda faltam' : '🥩 Itens da churrasqueira que ainda faltam') + '</div>' + linhasResumoTipos + '</div>' : '';
+  const nomesParaFazer = Object.keys(porNome).filter(nm => porNome[nm].faltamFazer > 0).sort();
+  const registroProntosHtml = nomesParaFazer.length ? '<div class="resumo-tipos"><div class="resumo-titulo">' + (ehCozinha ? '✅ Registrar prontas — vai para as mesas que pediram primeiro' : '✅ Registrar prontos — vai para as mesas que pediram primeiro') + '</div>' + nomesParaFazer.map(nm => '<div class="resumo-linha"><span>' + escapeHtml(nm) + '</span><span><input type="number" min="0" max="' + porNome[nm].faltamFazer + '" value="' + (((ehCozinha ? prontaQtdDigitadoCozinha[nm] : prontoQtdDigitado[nm]) || 0) || '') + '" placeholder="0" data-' + (ehCozinha ? 'marmita-pronta' : 'espeto-pronto') + '="' + escapeHtml(nm) + '" oninput="' + (ehCozinha ? 'salvarQtdProntaCozinha' : 'salvarQtdPronto') + '(this)" style="width:64px;text-align:center;padding:4px;border-radius:6px;border:1px solid var(--line);"> <small>/' + porNome[nm].faltamFazer + '</small></span></div>').join('') + '<button class="btn-mini green" style="width:100%;margin-top:8px;" onclick="' + (ehCozinha ? 'registrarProntasCozinha' : 'registrarProntos') + '()">' + (ehCozinha ? '✅ Registrar prontas' : '✅ Registrar prontos') + '</button></div>' : '';
+  const porCampo = papel === 'cozinha' ? 'cozinhaPor' : 'churrasqueiroPor';
   lista.innerHTML = resumoTiposHtml + registroProntosHtml + '<div class="admin-empty" style="margin-bottom:10px;">' + dicaFiltroParte + '</div>' + deHoje.map(p => {
-    const itens = dividirPedido(p)[campoItens];
-    const itensHtml = itens.map(i => '<div class="item-parte">' + i.qtd + 'x ' + escapeHtml(i.nome) + (i.deJantinha ? ' (na jantinha)' : '') + '</div>').join('');
+    const linhasParte = linhasEntregaPedido(p).filter(l => l.destino === destino && l.restante > 0);
+    const faltamFazer = linhasParte.reduce((s,l) => s + l.faltamFazer, 0);
+    const aguardando = linhasParte.reduce((s,l) => s + l.prontoPendente, 0);
+    const entregueParte = linhasEntregaPedido(p).filter(l => l.destino === destino).reduce((s,l) => s + l.entregue, 0);
+    const itensHtml = linhasParte.map(l => {
+      const detalhe = [];
+      if (l.faltamFazer > 0) detalhe.push(l.faltamFazer + ' a fazer');
+      if (l.prontoPendente > 0) detalhe.push(l.prontoPendente + ' pronto p/ garçom');
+      return '<div class="item-parte">' + l.restante + 'x ' + escapeHtml(l.nome) + (l.deJantinha ? ' (na jantinha)' : '') + (detalhe.length ? ' <small style="font-size:12px;color:var(--ash);">(' + detalhe.join(' · ') + ')</small>' : '') + '</div>';
+    }).join('');
     const tipoTxt = p.tipo === 'mesa' ? '🪑 Mesa ' + (p.mesa || '') : p.tipo === 'entrega' ? '🛵 Entrega' : '📦 Retirada';
-    const pronto = !!p[prontoCampo];
+    const pronto = faltamFazer <= 0;
     const por = p[porCampo];
     const comigo = por && por === nomeAtivo;
     const comOutro = por && por !== nomeAtivo;
@@ -5893,7 +6132,8 @@ function renderParteView(papel){
       '<span class="status-badge ' + (pronto ? 'status-pronto' : 'status-novo') + '">' + (pronto ? 'Pronto' : 'A preparar') + '</span></div>' +
       '<div class="pedido-itens">' + itensHtml + '</div>' +
       (p.obs ? '<div class="pedido-obs">📝 ' + escapeHtml(p.obs) + '</div>' : '') +
-      (pronto ? '<div class="pedido-obs">✅ Pronto — feito por <b>' + escapeHtml(por || '') + '</b></div>' : '') +
+      (entregueParte > 0 ? '<div class="pedido-obs" style="color:#16a34a;">✅ Garçom já entregou ' + entregueParte + ' item(ns) desta parte — saiu da fila</div>' : '') +
+      (pronto && aguardando > 0 ? '<div class="pedido-obs">✅ Pronto — aguardando o garçom pegar</div>' : '') +
       (!pronto && por ? '<div class="pedido-obs">' + pp.icone + ' Com <b>' + escapeHtml(por) + '</b></div>' : '') +
       '<div class="pedido-acoes">' +
       (!pronto && !comOutro ? '<button class="btn-mini primary" onclick="aceitarParte(\'' + papel + '\',\'' + p._key + '\')">Deixa comigo</button>' : '') +
@@ -5934,7 +6174,8 @@ function registrarProntos(){
       const partes = dividirPedido(p);
       const pedidoEspeto = partes.espetos.filter(i => String(i.nome || '').trim() === nm).reduce((s, i) => s + (Number(i.qtd) || 0), 0);
       if (!pedidoEspeto) return;
-      const jaPronto = (p.churrasqueiroProntoItens && p.churrasqueiroProntoItens[nm]) || 0;
+      const linhaEntregaEspeto = linhasEntregaPedido(p).find(l => l.destino === 'churrasqueiro' && l.nome === nm);
+      const jaPronto = Math.max((p.churrasqueiroProntoItens && p.churrasqueiroProntoItens[nm]) || 0, linhaEntregaEspeto ? linhaEntregaEspeto.entregue : 0);
       const aindaFalta = pedidoEspeto - jaPronto;
       if (aindaFalta <= 0) return;
       const vai = Math.min(falta, aindaFalta);
@@ -5980,7 +6221,8 @@ function registrarProntasCozinha(){
       const partes = dividirPedido(p);
       const pedidoMarmita = partes.marmitas.filter(i => String(i.nome || '').trim() === nm).reduce((s, i) => s + (Number(i.qtd) || 0), 0);
       if (!pedidoMarmita) return;
-      const jaPronto = (p.cozinhaProntoItens && p.cozinhaProntoItens[nm]) || 0;
+      const linhaEntregaMarmita = linhasEntregaPedido(p).find(l => l.destino === 'cozinha' && l.nome === nm);
+      const jaPronto = Math.max((p.cozinhaProntoItens && p.cozinhaProntoItens[nm]) || 0, linhaEntregaMarmita ? linhaEntregaMarmita.entregue : 0);
       const aindaFalta = pedidoMarmita - jaPronto;
       if (aindaFalta <= 0) return;
       const vai = Math.min(falta, aindaFalta);
