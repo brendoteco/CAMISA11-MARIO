@@ -64,9 +64,9 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>Camisa 11 Mário - Cardápio Digital</title>
-<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-entreguei-checklist -->
+<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-saida-hoje-organizada -->
 <script>/*AUDITORIA-16-12 auto-update + toque cedo (camisa11mario)*/
-(function(){var VERSAO_ATUAL='2026-12-16-entreguei-checklist';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
+(function(){var VERSAO_ATUAL='2026-12-16-saida-hoje-organizada';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
 window.__filaToqueCedo=[];window.__toqueCedoPronto=false;
 ['abrirSenhaAdmin','abrirEquipe','abrirQrCardapio','fecharQrCardapio','abrirMinhaConta','abrirMeuPedido','irParaCardapio','irParaAdicionarPessoa','trocarIdentidade','confirmarSenhaAdmin','fecharSenhaAdmin','abrirCart','fecharCart','abrirCheckout','enviarPedido'].forEach(function(n){window[n]=function(){window.__filaToqueCedo.push([n,[].slice.call(arguments)])}});
 function editando(){try{return !!document.querySelector('.overlay.show,.admin-view.show')||!!document.querySelector('input:focus,textarea:focus,select:focus')}catch(e){return false}}
@@ -406,6 +406,30 @@ main{padding:6px 16px 20px;max-width:640px;margin:0 auto;}
 .resumo-linha{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px;border-top:1px solid var(--line);}
 .resumo-linha:first-of-type{border-top:none;}
 .resumo-parte .resumo-linha b{font-size:20px;}
+/* Saída de hoje organizada (admin) */
+.saida-box{background:transparent;border:none;padding:0;}
+.saida-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px;}
+.saida-titulo{font-weight:900;font-size:17px;line-height:1.2;}
+.saida-mesas{flex:none;background:var(--surface-2);border:1px solid var(--line);border-radius:100px;padding:6px 10px;font-size:12.5px;font-weight:800;white-space:nowrap;}
+.saida-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;}
+.saida-card-titulo{font-weight:900;font-size:16px;margin-bottom:10px;}
+.saida-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:6px;}
+.saida-stat{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;}
+.saida-stat b{display:block;font-size:22px;line-height:1.1;}
+.saida-stat span{display:block;font-size:11.5px;font-weight:800;opacity:.85;margin-top:2px;white-space:nowrap;}
+.saida-stat.ent b{color:#4ade80;}
+.saida-stat.falta b{color:#fbbf24;}
+.saida-grade{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px 52px;column-gap:6px;align-items:start;}
+.saida-grade-cab{padding:8px 0 4px;font-size:11px;font-weight:800;opacity:.75;text-align:center;}
+.saida-grade-cab span:first-child{text-align:left;}
+.saida-item{padding:8px 0;border-top:1px solid var(--line);font-size:14px;}
+.saida-item .nm{min-width:0;line-height:1.3;overflow-wrap:break-word;}
+.saida-item .q{text-align:center;font-weight:800;white-space:nowrap;padding-top:1px;}
+.saida-item .q.ent{color:#4ade80;}
+.saida-item .q.falta{color:#fbbf24;}
+.saida-vazio{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;}
+@media (max-width:380px){.saida-grade{grid-template-columns:minmax(0,1fr) 34px 46px 46px;column-gap:4px;}.saida-item{font-size:13.5px;}.saida-stat b{font-size:20px;}}
+
 .garcom-aguardando{color:#FF5252;font-weight:700;border-top:none;padding-left:14px;}
 .garcom-aguardando span, .garcom-aguardando b{color:#FF5252;}
 .historico-fab{left:auto;right:16px;bottom:16px;}
@@ -2540,13 +2564,20 @@ function renderResumoAdmin(){
     if (!itens.length) return;
     const tot = itens.reduce((s, nm) => s + porItem[nm].total, 0);
     const ent = itens.reduce((s, nm) => s + porItem[nm].entregues, 0);
-    linhas += '<div class="resumo-linha"><span><b>' + c.titulo + '</b></span><b>' + tot + ' no total · ✅ ' + ent + ' entregues · ⏳ ' + (tot - ent) + ' faltam</b></div>';
+    linhas += '<div class="saida-card"><div class="saida-card-titulo">' + c.titulo + '</div>'
+      + '<div class="saida-stats">'
+      + '<div class="saida-stat"><b>' + tot + '</b><span>Total</span></div>'
+      + '<div class="saida-stat ent"><b>' + ent + '</b><span>✅ Entregues</span></div>'
+      + '<div class="saida-stat falta"><b>' + (tot - ent) + '</b><span>⏳ Faltam</span></div>'
+      + '</div>'
+      + '<div class="saida-grade saida-grade-cab"><span>Produto</span><span>Total</span><span>✅ Entreg.</span><span>⏳ Faltam</span></div>';
     itens.forEach(nm => {
       const it = porItem[nm];
-      linhas += '<div class="resumo-linha" style="padding-left:14px;"><span>' + escapeHtml(nm) + '</span><span>' + it.total + ' · ✅ ' + it.entregues + ' · ⏳ ' + (it.total - it.entregues) + '</span></div>';
+      linhas += '<div class="saida-grade saida-item"><span class="nm">' + escapeHtml(nm) + '</span><span class="q">' + it.total + '</span><span class="q ent">' + it.entregues + '</span><span class="q falta">' + (it.total - it.entregues) + '</span></div>';
     });
+    linhas += '</div>';
   });
-  box.innerHTML = '<div class="resumo-tipos"><div class="resumo-titulo">🪑 ' + abertas.length + ' mesa' + (abertas.length === 1 ? '' : 's') + ' aberta' + (abertas.length === 1 ? '' : 's') + ' · 📦 Saída de hoje (ao vivo)</div>' + (linhas || '<div class="resumo-linha"><span>Nenhum produto vendido hoje ainda</span></div>') + '</div>';
+  box.innerHTML = '<div class="resumo-tipos saida-box"><div class="saida-cab"><div class="saida-titulo">📦 Saída de hoje (ao vivo)</div><div class="saida-mesas">🪑 ' + abertas.length + ' mesa' + (abertas.length === 1 ? '' : 's') + ' aberta' + (abertas.length === 1 ? '' : 's') + '</div></div>' + (linhas || '<div class="saida-vazio">Nenhum produto vendido hoje ainda</div>') + '</div>';
 }
 // ---------- CUSTO DO PRODUTO (para o lucro) ----------
 function custoDoItem(nome){
