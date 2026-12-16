@@ -64,9 +64,9 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>Camisa 11 Mário - Cardápio Digital</title>
-<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-auditoria-local -->
+<!-- CAMISA11-MARIO-VERSAO: 2026-12-16-pedido-manual-garcom -->
 <script>/*AUDITORIA-16-12 auto-update + toque cedo (camisa11mario)*/
-(function(){var VERSAO_ATUAL='2026-12-16-auditoria-local';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
+(function(){var VERSAO_ATUAL='2026-12-16-pedido-manual-garcom';window.CAMISA11_VERSAO_ATUAL=VERSAO_ATUAL;
 window.__filaToqueCedo=[];window.__toqueCedoPronto=false;
 ['abrirSenhaAdmin','abrirEquipe','abrirQrCardapio','fecharQrCardapio','abrirMinhaConta','abrirMeuPedido','irParaCardapio','irParaAdicionarPessoa','trocarIdentidade','confirmarSenhaAdmin','fecharSenhaAdmin','abrirCart','fecharCart','abrirCheckout','enviarPedido'].forEach(function(n){window[n]=function(){window.__filaToqueCedo.push([n,[].slice.call(arguments)])}});
 function editando(){try{return !!document.querySelector('.overlay.show,.admin-view.show')||!!document.querySelector('input:focus,textarea:focus,select:focus')}catch(e){return false}}
@@ -547,6 +547,33 @@ button.selo-nao-pago{cursor:pointer;}
 .admin-banner.show{display:flex;}
 .admin-banner i{color:var(--gold);}
 .admin-banner button{background:var(--surface-2);border:1px solid var(--line);color:var(--cream);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter';}
+/* ---------- PEDIDO MANUAL (garçom/admin): área própria de comandar ---------- */
+#manualView{z-index:105;}
+.manual-topo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.manual-topo .field{margin:0;}
+.manual-tipo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.manual-tipo button{padding:16px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--cream);font-family:'Inter';font-size:16px;font-weight:800;cursor:pointer;}
+.manual-tipo button.active{border-color:var(--ember);background:rgba(255,90,31,.16);}
+.manual-cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none;}
+.manual-cats::-webkit-scrollbar{display:none;}
+.manual-cats button{flex-shrink:0;padding:13px 18px;border-radius:100px;border:1px solid var(--line);background:var(--surface);color:var(--ash);font-family:'Inter';font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.manual-cats button.active{background:linear-gradient(135deg,var(--ember),var(--ember-dark));color:#fff;border-color:transparent;}
+.manual-cat-titulo{font-family:'Oswald';font-size:17px;text-transform:uppercase;letter-spacing:.4px;margin:16px 0 8px;color:var(--gold);}
+.manual-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;}
+.manual-item.com-qtd{border-color:var(--ember);}
+.manual-item .mi-info{flex:1;min-width:0;}
+.manual-item .mi-nome{font-size:16px;font-weight:700;line-height:1.25;}
+.manual-item .mi-preco{font-size:14px;color:var(--gold);font-weight:700;margin-top:2px;}
+.manual-stepper{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.manual-stepper button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:26px;font-weight:800;cursor:pointer;font-family:'Inter';}
+.manual-stepper button:active{transform:scale(.94);background:var(--line);}
+.manual-stepper button.mais{background:linear-gradient(135deg,var(--ember),var(--ember-dark));color:#fff;border-color:transparent;}
+.manual-stepper span{min-width:34px;text-align:center;font-size:19px;font-weight:800;}
+.manual-resumo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:16px 0 12px;}
+.manual-resumo .mr-linha{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:4px 0;}
+.manual-footer{position:sticky;bottom:0;background:rgba(20,16,14,.97);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));}
+.manual-footer .btn-primary{padding:19px;font-size:17px;}
+#manualView .field input,#manualView .field select,#manualView .field textarea{font-size:16px;padding:14px;}
 .admin-view{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;flex-direction:column;overflow-y:auto;}
 .admin-view.show{display:flex;}
 .admin-header{position:sticky;top:0;z-index:5;background:rgba(20,16,14,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -1091,6 +1118,41 @@ button.stat-box:active{transform:scale(.97);}
 </div>
 
 
+<!-- PEDIDO MANUAL (garçom/admin): área própria de comandar produtos -->
+<div class="admin-view" id="manualView">
+  <div class="admin-header">
+    <button class="admin-btn" onclick="voltarPedidoManual()" style="font-size:15px;padding:12px 16px;">⬅ Voltar</button>
+    <h2 id="manualTitulo">📝 Pedido Manual</h2>
+    <b id="manualTotalTopo" style="font-family:'Oswald';font-size:19px;color:var(--gold);">R$ 0,00</b>
+  </div>
+  <div class="admin-body" style="padding-bottom:16px;">
+    <div class="manual-tipo">
+      <button type="button" id="manualTipoMesa" class="active" onclick="manualSelecionarTipo('mesa')">🪑 Mesa</button>
+      <button type="button" id="manualTipoBalcao" onclick="manualSelecionarTipo('retirada')">🏪 Balcão</button>
+    </div>
+    <div class="manual-topo">
+      <div class="field" id="manualCampoMesa">
+        <label>Número da mesa</label>
+        <select id="manualMesa"></select>
+      </div>
+      <div class="field">
+        <label>Nome do cliente (opcional)</label>
+        <input id="manualNome" type="text" placeholder="Ex.: Maria" autocomplete="off">
+      </div>
+    </div>
+    <div class="manual-cats" id="manualCats"></div>
+    <div id="manualProdutos"></div>
+    <div class="manual-resumo" id="manualResumo"></div>
+    <div class="field">
+      <label>Observações (opcional)</label>
+      <textarea id="manualObs" placeholder="Ex.: sem cebola, ponto da carne..."></textarea>
+    </div>
+  </div>
+  <div class="manual-footer">
+    <button class="btn-primary" id="manualEnviarBtn" onclick="manualEnviarPedido()">✅ Enviar pedido</button>
+  </div>
+</div>
+
 <!-- CONFIRMAÇÃO (substitui o confirm() do navegador) -->
 <div class="overlay" id="confirmOverlay">
   <div class="sheet">
@@ -1576,6 +1638,7 @@ function renderMenu(){
   }
 
   container.innerHTML = html;
+  try { if (window.__manualAberto) renderManualPedido(); } catch(e){}
 }
 
 // ==========================================
@@ -1656,6 +1719,7 @@ function confirmarEscolhaEspeto(){
   fecharEscolha();
   renderMenu();
   atualizarFab();
+  try { if (window.__manualAberto) renderManualPedido(); } catch(e){}
   showToast('Adicionado à sacola!');
 }
 
@@ -2747,40 +2811,150 @@ function trocarSenhaAdmin(){
   showToast('Senha do admin trocada!');
 }
 
-// ---------- PEDIDO FEITO PELO ADMIN (mesa/balcão) ----------
-function iniciarPedidoAdmin(){
-  modoAdmin = true;
-  const _sess = (function(){ try { return localStorage.getItem('camisa11mario_admin_sessao'); } catch(e){ return null; } })();
-  sairAdmin();
-  try { if (_sess) localStorage.setItem('camisa11mario_admin_sessao', _sess); } catch(e){}
-  document.getElementById('adminBanner').classList.add('show');
-  document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fa-solid fa-check"></i> Salvar pedido';
-  window.scrollTo(0, 0);
-  showToast('Modo admin: monte o pedido da mesa');
+// ---------- PEDIDO MANUAL (garçom/admin): área própria de comandar ----------
+// Clicar em Pedido Manual abre esta área grande de produtos (categorias,
+// +/- grandes, mesa/nome, resumo e Enviar fixo embaixo), sem cair na tela
+// do cliente. Usa o MESMO carrinho e o MESMO enviarPedido() de sempre:
+// origem garcom/admin, sem senha da mesa, sem WhatsApp, e o roteamento
+// (espetinhos→churrasqueiro, jantinha/caipirinha→cozinha, bebida→garçom)
+// continua igual porque o pedido salvo é o mesmo.
+let manualOrigem = null;        // 'garcom' | 'admin'
+let manualCategoria = 'todos';
+let manualTipo = 'mesa';
+let manualCartBackup = null;    // carrinho do cliente guardado ao abrir
+function abrirPedidoManual(origem){
+  manualOrigem = origem;
+  modoGarcom = origem === 'garcom';
+  modoAdmin = origem === 'admin';
+  manualCartBackup = cart;
+  cart = [];
+  salvarCarrinho();
+  manualCategoria = 'todos';
+  manualTipo = 'mesa';
+  const sel = document.getElementById('manualMesa');
+  let html = '';
+  for (let i = 1; i <= CONFIG.totalMesas; i++) html += '<option value="' + i + '">Mesa ' + i + '</option>';
+  sel.innerHTML = html;
+  const mesaAtual = (typeof mesaAbertaGarcom !== 'undefined' && mesaAbertaGarcom) || document.getElementById('numeroMesa').value;
+  sel.value = mesaAtual && Number(mesaAtual) >= 1 ? String(mesaAtual) : '1';
+  document.getElementById('manualNome').value = '';
+  document.getElementById('manualObs').value = '';
+  document.getElementById('manualTitulo').textContent = origem === 'garcom' ? '📝 Pedido Manual — Garçom' : '📝 Novo Pedido — Admin';
+  manualSelecionarTipo('mesa');
+  document.getElementById('manualView').classList.add('show');
+  window.__manualAberto = true;
+  document.body.style.overflow = 'hidden';
+  renderManualPedido();
+  document.getElementById('manualView').scrollTop = 0;
 }
-function cancelarPedidoAdmin(){
+function iniciarPedidoGarcom(){ abrirPedidoManual('garcom'); }
+function iniciarPedidoAdmin(){ abrirPedidoManual('admin'); }
+function fecharAreaManual(restaurarCarrinho){
+  document.getElementById('manualView').classList.remove('show');
+  window.__manualAberto = false;
+  if (restaurarCarrinho && manualCartBackup) { cart = manualCartBackup; salvarCarrinho(); }
+  manualCartBackup = null;
+  modoGarcom = false;
   modoAdmin = false;
+  document.getElementById('garcomBanner').classList.remove('show');
   document.getElementById('adminBanner').classList.remove('show');
   document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp';
-  entrarAdmin();
+  renderMenu();
+  atualizarFab();
 }
-// ---------- PEDIDO MANUAL DO GARÇOM (mesmo fluxo do admin) ----------
-// O garçom monta o pedido na tela do cliente (mesa, nome, itens) e salva
-// no Firebase; o pedido aparece para admin, cozinha e churrasqueiro como
-// qualquer pedido, sem pedir senha da mesa nem abrir o WhatsApp.
-function iniciarPedidoGarcom(){
-  modoGarcom = true;
-  sairEquipe();
-  document.getElementById('garcomBanner').classList.add('show');
-  document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fa-solid fa-check"></i> Salvar pedido';
-  window.scrollTo(0, 0);
-  showToast('Modo garçom: monte o pedido da mesa');
+function voltarPedidoManual(){
+  // Voltar sem enviar: devolve o carrinho que estava antes e mostra a
+  // tela de onde veio (equipe ou admin), que ficou aberta embaixo.
+  const origem = manualOrigem;
+  fecharAreaManual(true);
+  if (origem === 'admin') { if (!document.getElementById('adminView').classList.contains('show')) entrarAdmin(); }
+  else if (nomeAtivo && papelAtivo) { document.getElementById('garcomView').classList.add('show'); document.body.style.overflow = 'hidden'; renderEquipe(); }
 }
-function cancelarPedidoGarcom(){
-  modoGarcom = false;
-  document.getElementById('garcomBanner').classList.remove('show');
-  document.getElementById('enviarPedidoBtn').innerHTML = '<i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp';
-  abrirEquipe();
+function cancelarPedidoGarcom(){ voltarPedidoManual(); }
+function cancelarPedidoAdmin(){ voltarPedidoManual(); }
+function manualSelecionarTipo(tipo){
+  manualTipo = tipo;
+  document.getElementById('manualTipoMesa').classList.toggle('active', tipo === 'mesa');
+  document.getElementById('manualTipoBalcao').classList.toggle('active', tipo !== 'mesa');
+  document.getElementById('manualCampoMesa').style.display = tipo === 'mesa' ? '' : 'none';
+}
+function manualSelecionarCategoria(cat){ manualCategoria = cat; renderManualPedido(); }
+function manualAjustar(id, delta){
+  const item = CARDAPIO.find(i => i.id === id);
+  if (!item) return;
+  if (item.escolherEspeto) {
+    if (delta > 0) { abrirEscolhaEspeto(id); return; }
+    const linhas = cart.filter(i => i.baseId === id);
+    if (linhas.length) ajustarPorCartId(linhas[linhas.length - 1].cartId, -1);
+    renderManualPedido();
+    return;
+  }
+  adicionarOuIncrementar(String(id), id, item.nome, item.preco, delta);
+  renderManualPedido();
+  atualizarFab();
+}
+function renderManualPedido(){
+  const catsEl = document.getElementById('manualCats');
+  const prodEl = document.getElementById('manualProdutos');
+  if (!catsEl || !prodEl) return;
+  let catsHtml = '<button type="button" class="' + (manualCategoria === 'todos' ? 'active' : '') + '" onclick="manualSelecionarCategoria(\'todos\')">Tudo</button>';
+  CATEGORIAS.forEach(c => {
+    catsHtml += '<button type="button" class="' + (manualCategoria === c.id ? 'active' : '') + '" onclick="manualSelecionarCategoria(\'' + c.id + '\')">' + escapeHtml(c.nome) + '</button>';
+  });
+  catsEl.innerHTML = catsHtml;
+  const cats = manualCategoria === 'todos' ? CATEGORIAS : CATEGORIAS.filter(c => c.id === manualCategoria);
+  let html = '';
+  cats.forEach(cat => {
+    const itens = CARDAPIO.filter(i => i.categoria === cat.id && itemAtivo(i));
+    if (!itens.length) return;
+    html += '<div class="manual-cat-titulo">' + escapeHtml(cat.nome) + '</div>';
+    itens.forEach(item => {
+      const qtd = item.escolherEspeto ? getQtdTotalPorBase(item.id) : getQtdPorCartId(String(item.id));
+      html += '<div class="manual-item' + (qtd > 0 ? ' com-qtd' : '') + '">' +
+        '<div class="mi-info"><div class="mi-nome">' + escapeHtml(item.nome) + '</div>' +
+        '<div class="mi-preco">' + formatMoney(item.preco) + (item.escolherEspeto ? ' · toca + e escolhe o espetinho' : '') + '</div></div>' +
+        '<div class="manual-stepper">' +
+        '<button type="button" aria-label="Diminuir ' + escapeHtml(item.nome) + '" onclick="manualAjustar(' + item.id + ', -1)">−</button>' +
+        '<span>' + qtd + '</span>' +
+        '<button type="button" class="mais" aria-label="Adicionar ' + escapeHtml(item.nome) + '" onclick="manualAjustar(' + item.id + ', 1)">+</button>' +
+        '</div></div>';
+    });
+  });
+  prodEl.innerHTML = html || '<div class="cart-empty">Nenhum produto nesta categoria.</div>';
+  const resumo = document.getElementById('manualResumo');
+  if (!cart.length) {
+    resumo.innerHTML = '<div style="color:var(--ash);font-size:14.5px;text-align:center;">Nenhum produto ainda — toca no <b>+</b> para comandar.</div>';
+  } else {
+    resumo.innerHTML = cart.map(i =>
+      '<div class="mr-linha"><span>' + i.qtd + 'x ' + escapeHtml(i.nome) + '</span><b>' + formatMoney(i.preco * i.qtd) + '</b></div>'
+    ).join('') +
+    '<div class="mr-linha" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:16px;"><span><b>Total (' + totalItens() + ' itens)</b></span><b style="color:var(--gold);">' + formatMoney(totalCarrinho()) + '</b></div>';
+  }
+  document.getElementById('manualTotalTopo').textContent = formatMoney(totalCarrinho());
+  const btn = document.getElementById('manualEnviarBtn');
+  btn.disabled = !cart.length;
+  btn.innerHTML = cart.length
+    ? '✅ Enviar pedido · ' + totalItens() + ' itens · ' + formatMoney(totalCarrinho())
+    : '✅ Enviar pedido';
+}
+async function manualEnviarPedido(){
+  if (!cart.length) { showToast('Comanda pelo menos um produto'); return; }
+  if (manualTipo === 'mesa' && !document.getElementById('manualMesa').value) { showToast('Escolhe a mesa'); return; }
+  // Passa mesa/nome/obs para os campos de sempre e envia pelo fluxo de
+  // sempre (mesmo pedido, mesmo roteamento, sem senha e sem WhatsApp).
+  document.getElementById('nomeCliente').value = document.getElementById('manualNome').value.trim();
+  document.getElementById('numeroMesa').value = document.getElementById('manualMesa').value;
+  document.getElementById('obsPedido').value = document.getElementById('manualObs').value.trim();
+  selecionarTipo(manualTipo);
+  await enviarPedido();
+  if (!cart.length) {
+    // Enviou: enviarPedido já reabriu equipe/admin embaixo; fecha a área
+    // manual e devolve o carrinho que o cliente tinha antes.
+    fecharAreaManual(true);
+    if (manualOrigem === 'admin') document.body.style.overflow = 'hidden';
+  } else {
+    renderManualPedido();
+  }
 }
 
 // ---------- MESA PELA URL (?mesa=5) E ATALHO ADMIN (?admin=1) ----------
