@@ -841,12 +841,13 @@ button.selo-nao-pago{cursor:pointer;}
     <div style="margin-bottom:12px;">
       <button class="btn-primary" onclick="iniciarPedidoAdmin()"><i class="fa-solid fa-plus"></i> Novo pedido (mesa / balcão)</button>
     </div>
-    <div class="admin-tabs">
+    <div class="admin-tabs" style="flex-wrap:wrap;">
       <button class="admin-tab active" data-aba="pedidos" onclick="mostrarAbaAdmin('pedidos')">Pedidos</button>
       <button class="admin-tab" data-aba="mesas" onclick="mostrarAbaAdmin('mesas')">Mesas</button>
       <button class="admin-tab" data-aba="cardapio" onclick="mostrarAbaAdmin('cardapio')">Cardápio</button>
       <button class="admin-tab" data-aba="financeiro" onclick="mostrarAbaAdmin('financeiro')">💰 Financeiro</button>
       <button class="admin-tab" data-aba="config" onclick="mostrarAbaAdmin('config')">Config</button>
+      <button class="admin-tab" data-aba="atacadoes" onclick="mostrarAbaAdmin('atacadoes')" style="flex:1 1 30%;">🏪 Atacadões</button>
     </div>
     <div id="adminPedidosWrap">
     <div id="resumoAdmin" style="margin-bottom:12px;"></div>
@@ -874,6 +875,24 @@ button.selo-nao-pago{cursor:pointer;}
     </div>
     <div id="adminFinanceiroWrap" style="display:none;">
       <div id="adminFinanceiro"></div>
+    </div>
+    <div id="adminAtacadoesWrap" style="display:none;">
+      <div style="font-size:17px;font-weight:800;margin-bottom:6px;">🏪 Atacadões — panfletos de ofertas</div>
+      <div class="field"><label>Endereço do restaurante do Mário (destino da rota)</label><input id="atacDestinoMario" type="text" placeholder="Ex.: rua, número, bairro, cidade" autocomplete="off" onchange="salvarDestinoAtacMario()"></div>
+      <div id="atacadoesListaC11">
+        <div id="atacadoesResumoC11" style="margin:6px 0 18px;"></div>
+        <p style="color:var(--ash);font-size:13px;">Toque num atacadão do caminho até o restaurante do Mário para ver o panfleto de ofertas atualizado, direto do site oficial da loja.</p>
+        <div id="atacadoesCardsC11"></div>
+      </div>
+      <div id="atacadoesViewerC11" style="display:none;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn-primary" style="width:auto;padding:12px 18px;font-size:15px;" onclick="voltarAtacadoesC11()">⬅️ Voltar para a lista</button>
+          <a id="atacadoesAbrirSiteC11" href="#" target="_blank" rel="noopener" style="display:inline-block;padding:12px 18px;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-weight:700;text-decoration:none;">🌐 Abrir no site</a>
+        </div>
+        <div id="atacadoesViewerTituloC11" style="font-size:17px;font-weight:800;margin:6px 0;"></div>
+        <p id="atacadoesViewerDicaC11" style="color:var(--ash);font-size:13px;margin:4px 0 10px;"></p>
+        <iframe id="atacadoesFrameC11" title="Panfleto de ofertas" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:12px;background:#fff;" loading="lazy"></iframe>
+      </div>
     </div>
     <div id="adminConfigWrap" style="display:none;">
       <div style="margin-bottom:12px;">
@@ -4028,10 +4047,12 @@ function mostrarAbaAdmin(aba){
   document.getElementById('adminCardapioWrap').style.display = aba === 'cardapio' ? 'block' : 'none';
   document.getElementById('adminConfigWrap').style.display = aba === 'config' ? 'block' : 'none';
   document.getElementById('adminFinanceiroWrap').style.display = aba === 'financeiro' ? 'block' : 'none';
+  document.getElementById('adminAtacadoesWrap').style.display = aba === 'atacadoes' ? 'block' : 'none';
   if (aba === 'mesas') renderMesasAdmin();
   if (aba === 'cardapio') renderConfigCardapio();
   if (aba === 'config') { renderConfigLoja(); renderEquipeAdmin(); renderAssinaturaAdmin(); }
   if (aba === 'financeiro') renderFinanceiro();
+  if (aba === 'atacadoes') { try { renderAtacadoesC11(); } catch(e){} }
 }
 
 function renderMesasAdmin(){
@@ -5886,6 +5907,502 @@ renderTabs();
 renderMenu();
 atualizarFab();
 try { iniciarPresencaCliente(); } catch(e){}
+        function destinoAtacMario(){ try { return (localStorage.getItem('camisa11mario_atac_destino')||'').trim() || 'restaurante do Mário CAMISA11'; } catch(e){ return 'restaurante do Mário CAMISA11'; } }
+        function salvarDestinoAtacMario(){ try { var el=document.getElementById('atacDestinoMario'); if(el) localStorage.setItem('camisa11mario_atac_destino',(el.value||'').trim()); } catch(e){} try { atualizarRotaECompraAtacC11(); } catch(e){} }
+        // ATACADÕES (Admin > 🏪 Atacadões) — só admin, ingredientes do CAMISA11 do Mário
+        // Panfletos oficiais do trajeto Luziânia até o Recanto
+        // das Emas, sempre direto do site de cada loja.
+        // ==========================================
+        var ATACADOES_C11 = [
+            { nome: 'Costa Atacadão', cidade: 'Luziânia — GO', url: 'https://costaatacadao.com.br/ofertas/', dica: 'No site do Costa, toque na aba Luziânia–GO para ver o panfleto dessa loja.' },
+            { nome: 'Atacadão Dia a Dia', cidade: 'Luziânia — Parque Estrela Dalva II', url: 'https://ofertas.diaadiaatacadista.com.br/ofertas/df/luziania', dica: '' },
+            { nome: 'Costa Atacadão', cidade: 'Valparaíso de Goiás — BR-040', url: 'https://costaatacadao.com.br/ofertas/', dica: 'No site do Costa, toque na aba Valparaíso–GO para ver o panfleto dessa loja.' },
+            { nome: 'Assaí Atacadista', cidade: 'Valparaíso de Goiás — BR-040, Parque Rio Branco', url: 'https://www.assai.com.br/ofertas/goias/assai-valparaiso', dica: '' },
+            { nome: 'Fort Atacadista', cidade: 'Valparaíso de Goiás — Jardim Oriente, BR-040', url: 'https://fortatacadista.com.br/encartes/go/valparaiso-de-goias/valparaiso-66', dica: '' },
+            { nome: 'Super Adega Atacadista', cidade: 'Valparaíso de Goiás — BR-040', url: 'https://www.atacadistasuperadega.com.br/', dica: 'As ofertas atuais aparecem logo na página inicial do site.' },
+            { nome: 'Atacadão', cidade: 'Valparaíso de Goiás — BR-040', url: 'https://www.atacadao.com.br/loja/val-paraiso', dica: 'Página oficial da loja Valparaíso no site do Atacadão.' },
+            { nome: 'Costa Atacadão', cidade: 'Santa Maria — DF', url: 'https://costaatacadao.com.br/ofertas/', dica: 'No site do Costa, toque na aba do Distrito Federal para ver o panfleto das lojas do DF.' },
+            { nome: 'Atacadão Dia a Dia', cidade: 'Gama — Setor Leste, perto do Bezerrão', url: 'https://ofertas.diaadiaatacadista.com.br/ofertas/df/gama', dica: '' },
+            { nome: 'Atacadão', cidade: 'Gama — DF', url: 'https://www.atacadao.com.br/loja/gama', dica: 'Página oficial da loja Gama no site do Atacadão.' },
+            { nome: 'Atacadão Dia a Dia', cidade: 'Riacho Fundo I — DF', url: 'https://ofertas.diaadiaatacadista.com.br/ofertas/df/riacho-fundo-i', dica: '' },
+            { nome: 'Atacadão Dia a Dia', cidade: 'Recanto das Emas — Quadra 206', url: 'https://ofertas.diaadiaatacadista.com.br/ofertas/df/recanto-das-emas', dica: '' },
+            { nome: 'Atacadão', cidade: 'Recanto das Emas — DF', url: 'https://www.atacadao.com.br/loja/recanto-das-emas', dica: 'Página oficial da loja Recanto das Emas no site do Atacadão.' }
+        ];
+
+        // RESUMO AUTOMÁTICO de preços dos ingredientes (nó atacadoes/resumo,
+        // atualizado todo dia de manhã pela Muse lendo os encartes oficiais)
+        var ATACADOES_RESUMO_EMBUTIDO = {"atualizadoEm": "2026-12-15T11:45:00-03:00", "data": "15/12/2026", "maisBaratos": [{"ingrediente": "Mussarela peça", "preco": "R$ 28,99/kg", "loja": "Costa Luziânia/Valparaíso"}, {"ingrediente": "Calabresa", "preco": "R$ 18,45/kg (pct 2kg)", "loja": "Assaí Valparaíso — Costa DF R$ 18,99/kg"}, {"ingrediente": "Presunto", "preco": "R$ 19,99/kg", "loja": "Costa"}, {"ingrediente": "Bacon", "preco": "R$ 21,90/kg", "loja": "Assaí Valparaíso"}, {"ingrediente": "Frango inteiro", "preco": "R$ 7,69/kg", "loja": "Assaí Valparaíso"}, {"ingrediente": "Filé de peito", "preco": "R$ 13,99/kg", "loja": "Costa DF"}, {"ingrediente": "Requeijão 1,4kg", "preco": "R$ 9,99", "loja": "Costa Luziânia/Valparaíso"}, {"ingrediente": "Farinha 5kg", "preco": "R$ 18,90", "loja": "Assaí Valparaíso"}, {"ingrediente": "Farinha 25kg", "preco": "R$ 85,89", "loja": "Costa DF"}, {"ingrediente": "Molho de tomate 1,7kg", "preco": "R$ 9,99", "loja": "Costa"}, {"ingrediente": "Azeitona 2kg", "preco": "R$ 29,99", "loja": "Costa DF"}, {"ingrediente": "Ovos c/30", "preco": "R$ 13,99 (até 16/12)", "loja": "Costa"}, {"ingrediente": "Chocolate cobertura 1kg", "preco": "R$ 23,99", "loja": "Costa"}, {"ingrediente": "Leite condensado 395g", "preco": "R$ 5,79", "loja": "Costa DF"}, {"ingrediente": "Banana", "preco": "R$ 2,89/kg (até 16/12)", "loja": "Costa"}, {"ingrediente": "Óleo 900ml", "preco": "R$ 6,79", "loja": "Assaí Valparaíso"}, {"ingrediente": "Coca lata 220ml", "preco": "R$ 2,59", "loja": "Costa DF"}, {"ingrediente": "Guaraná lata 269ml", "preco": "R$ 1,99", "loja": "Assaí Valparaíso"}, {"ingrediente": "Água sem gás 500ml", "preco": "R$ 1,29", "loja": "Costa DF"}], "porMercado": [{"loja": "Costa Luziânia/Valparaíso", "itens": "mussarela, requeijão, molho, ovos, banana"}, {"loja": "Costa DF", "itens": "calabresa, filé de peito, farinha 25kg, Coca, água, azeitona"}, {"loja": "Assaí Valparaíso", "itens": "óleo, frango, farinha 5kg, guaraná, bacon, calabresa"}, {"loja": "Dia a Dia", "itens": "nada de ingrediente no encarte de hoje"}], "naoConsta": "catupiry, cheddar, orégano, cebola, pimentão, tomate, fermento, água com gás"};
+        function escAtacC11(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+        // MAPA da loja: resolve pelo nome que vem no resumo (nó atacadoes/resumo
+        // continua igual). Loja nova sem cadastro gera busca pelo próprio nome.
+        function urlMapaAtacC11(busca) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(busca); }
+        function mapasAtacadoesC11(texto) {
+            var original = String(texto == null ? '' : texto).trim();
+            var t = original.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            var COSTA_LUZ = { rotulo: 'Costa Luziânia', url: urlMapaAtacC11('Costa Atacadão Av. Alfredo Nasser Parque Estrela Dalva I Luziânia GO') };
+            var COSTA_VAL = { rotulo: 'Costa Valparaíso', url: urlMapaAtacC11('Costa Atacadão BR-040 Km 02 Parque Rio Branco Valparaíso de Goiás GO') };
+            // Mesmo preço nas duas lojas do Costa: oferece o mapa das duas.
+            if (/costa/.test(t) && t.indexOf('luziania') > -1 && t.indexOf('valparaiso') > -1 && t.indexOf('/') > -1) return [COSTA_LUZ, COSTA_VAL];
+            var regras = [
+                [/assai/, { rotulo: 'Assaí Valparaíso', url: urlMapaAtacC11('Assaí Atacadista Rodovia BR-040 Parque Rio Branco Valparaíso de Goiás GO') }],
+                [/costa.*santa maria|costa\s+df\b/, { rotulo: 'Costa Santa Maria — DF', url: urlMapaAtacC11('Costa Atacadão Santa Maria DF') }],
+                [/costa.*luziania/, COSTA_LUZ],
+                [/costa.*valparaiso/, COSTA_VAL],
+                [/fort/, { rotulo: 'Fort Valparaíso', url: urlMapaAtacC11('Fort Atacadista Rua I Jardim Oriente Valparaíso de Goiás GO') }],
+                [/super adega/, { rotulo: 'Super Adega Valparaíso', url: urlMapaAtacC11('Super Adega Atacadista BR-040 Rua Três Valparaíso de Goiás GO') }],
+                [/dia a dia.*luziania/, { rotulo: 'Dia a Dia Luziânia', url: urlMapaAtacC11('Atacadão Dia a Dia Parque Estrela Dalva II Luziânia GO') }],
+                [/dia a dia.*gama/, { rotulo: 'Dia a Dia Gama', url: urlMapaAtacC11('Atacadão Dia a Dia Setor Leste Gama DF') }],
+                [/dia a dia.*riacho/, { rotulo: 'Dia a Dia Riacho Fundo I', url: urlMapaAtacC11('Atacadão Dia a Dia Riacho Fundo I DF') }],
+                [/dia a dia.*recanto/, { rotulo: 'Dia a Dia Recanto das Emas', url: urlMapaAtacC11('Atacadão Dia a Dia Quadra 206 Recanto das Emas DF') }],
+                [/dia a dia/, { rotulo: 'Dia a Dia Recanto das Emas', url: urlMapaAtacC11('Atacadão Dia a Dia Quadra 206 Recanto das Emas DF') }],
+                [/atacadao\s+(de\s+)?valparaiso/, { rotulo: 'Atacadão Valparaíso', url: urlMapaAtacC11('Atacadão Rodovia BR-040 Valparaíso de Goiás GO') }],
+                [/atacadao\s+(de\s+)?gama/, { rotulo: 'Atacadão Gama', url: urlMapaAtacC11('Atacadão Gama DF') }],
+                [/atacadao\s+(de\s+)?recanto/, { rotulo: 'Atacadão Recanto das Emas', url: urlMapaAtacC11('Atacadão Recanto das Emas DF') }],
+                [/costa/, COSTA_VAL],
+                [/atacadao(?!\s+dia)/, { rotulo: 'Atacadão Valparaíso', url: urlMapaAtacC11('Atacadão Rodovia BR-040 Valparaíso de Goiás GO') }]
+            ];
+            // Vale a loja citada primeiro no texto (ex.: "Assaí Valparaíso — Costa DF R$...").
+            var melhor = null;
+            regras.forEach(function (r) {
+                var m = t.match(r[0]);
+                if (!m) return;
+                if (!melhor || m.index < melhor.idx || (m.index === melhor.idx && r[0].source.length > melhor.tam)) {
+                    melhor = { idx: m.index, tam: r[0].source.length, mapa: r[1] };
+                }
+            });
+            if (melhor) return [melhor.mapa];
+            var busca = original.split(/\s+[—–-]\s+|R\$/)[0].trim();
+            if (!busca) busca = 'atacadão Recanto das Emas DF';
+            return [{ rotulo: busca, url: urlMapaAtacC11(busca) }];
+        }
+
+        // ROTA DE COMPRAS: paradas = mercados mais baratos do resumo do dia,
+        // sem repetir loja, na ordem do trajeto Luziânia -> Recanto das Emas,
+        // terminando no restaurante do Mário. Monta a partir do resumo lido do nó,
+        // então acompanha sozinha quando o resumo do dia muda. Se Bruno marcou
+        // o que vai comprar hoje, a rota usa só as paradas dos itens marcados.
+        function ordemTrajetoAtacC11(rotulo) {
+            var t = String(rotulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            var ordem = [
+                [/costa luziania/, 10], [/dia a dia luziania/, 11],
+                [/costa valparaiso/, 20], [/assai/, 21], [/fort/, 22], [/super adega/, 23], [/atacadao valparaiso/, 24],
+                [/santa maria/, 30],
+                [/dia a dia gama/, 40], [/atacadao gama/, 41],
+                [/riacho/, 50],
+                [/dia a dia recanto/, 60], [/atacadao recanto/, 61],
+                [/luziania/, 12], [/valparaiso/, 25], [/gama/, 42], [/recanto/, 62]
+            ];
+            for (var i = 0; i < ordem.length; i++) if (ordem[i][0].test(t)) return ordem[i][1];
+            return 35;
+        }
+        // LISTA DE COMPRAS DE HOJE: Bruno marca o que vai comprar (com
+        // quantidade opcional). Fica salva no aparelho e sincroniza entre os
+        // celulares pelo nó camisa11mario/atacadoesComprasHoje (último que salvou vence).
+        var ATAC_COMPRAS_LS = 'camisa11_atacadoes_compras_hoje';
+        var ATAC_COMPRAS_URL = 'https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/camisa11mario/atacadoesComprasHoje.json';
+        var atacComprasHoje = null;      // { itens: { chave: { marcado, qtd } }, atualizadoEm }
+        var atacResumoAtual = null;      // último resumo renderizado
+        var atacComprasTimer = null;
+        function chaveCompraAtacC11(ingrediente) {
+            return String(ingrediente || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        }
+        function comprasHojeAtacC11() {
+            if (atacComprasHoje) return atacComprasHoje;
+            atacComprasHoje = { itens: {}, atualizadoEm: 0 };
+            try {
+                var salvo = JSON.parse(localStorage.getItem(ATAC_COMPRAS_LS) || 'null');
+                if (salvo && salvo.itens) atacComprasHoje = salvo;
+            } catch (e) {}
+            return atacComprasHoje;
+        }
+        function itemCompraAtacC11(ingrediente) {
+            return comprasHojeAtacC11().itens[chaveCompraAtacC11(ingrediente)] || null;
+        }
+        function salvarComprasHojeAtacC11() {
+            var c = comprasHojeAtacC11();
+            c.atualizadoEm = Date.now();
+            try { localStorage.setItem(ATAC_COMPRAS_LS, JSON.stringify(c)); } catch (e) {}
+            clearTimeout(atacComprasTimer);
+            atacComprasTimer = setTimeout(function () {
+                try {
+                    fetch(ATAC_COMPRAS_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(comprasHojeAtacC11()) }).catch(function () {});
+                } catch (e) {}
+            }, 600);
+        }
+        function sincronizarComprasHojeAtacC11() {
+            try {
+                fetch(ATAC_COMPRAS_URL + '?cb=' + Date.now())
+                    .then(function (resp) { return resp.ok ? resp.json() : null; })
+                    .then(function (remoto) {
+                        if (!remoto || !remoto.itens) return;
+                        var local = comprasHojeAtacC11();
+                        if ((remoto.atualizadoEm || 0) > (local.atualizadoEm || 0)) {
+                            atacComprasHoje = remoto;
+                            try { localStorage.setItem(ATAC_COMPRAS_LS, JSON.stringify(remoto)); } catch (e) {}
+                            if (atacResumoAtual) renderResumoAtacadoesC11(atacResumoAtual.r, atacResumoAtual.fonte);
+                        }
+                    }).catch(function () {});
+            } catch (e) {}
+        }
+        function alternarCompraAtacC11(ingrediente, marcado) {
+            var c = comprasHojeAtacC11(), chave = chaveCompraAtacC11(ingrediente);
+            if (!c.itens[chave]) c.itens[chave] = { marcado: false, qtd: '' };
+            c.itens[chave].marcado = !!marcado;
+            salvarComprasHojeAtacC11();
+            atualizarRotaECompraAtacC11();
+        }
+        function qtdCompraAtacC11(ingrediente, qtd) {
+            var c = comprasHojeAtacC11(), chave = chaveCompraAtacC11(ingrediente);
+            if (!c.itens[chave]) c.itens[chave] = { marcado: false, qtd: '' };
+            c.itens[chave].qtd = String(qtd || '').slice(0, 20);
+            salvarComprasHojeAtacC11();
+            atualizarCompraHojeAtacC11();
+        }
+        function marcarTudoCompraAtacC11(marcar) {
+            if (!atacResumoAtual) return;
+            var c = comprasHojeAtacC11();
+            (atacResumoAtual.r.todos || []).forEach(function (x) {
+                var chave = chaveCompraAtacC11(x.nome);
+                if (!c.itens[chave]) c.itens[chave] = { marcado: false, qtd: '' };
+                c.itens[chave].marcado = !!marcar;
+                if (!marcar) c.itens[chave].qtd = '';
+            });
+            salvarComprasHojeAtacC11();
+            renderResumoAtacadoesC11(atacResumoAtual.r, atacResumoAtual.fonte);
+        }
+        // Preço unitário do texto do resumo ("R$ 28,99/kg", "R$ 9,99"...).
+        function precoUnitarioAtacC11(preco) {
+            var m = String(preco || '').match(/R\$\s*([\d.]+,\d{2}|\d+(?:[.,]\d+)?)/);
+            if (!m) return null;
+            var valor = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+            if (!isFinite(valor)) return null;
+            return { valor: valor, porKg: /\/\s*kg/i.test(String(preco || '')) };
+        }
+        // Subtotal só quando dá para calcular sem inventar: preço por kg com
+        // quantidade em kg (ou só o número), ou preço da unidade com
+        // quantidade em unidades/pacotes/latas. "5 fardos" de lata, por
+        // exemplo, não entra no total (não sabemos quantas latas tem o fardo).
+        function subtotalCompraAtacC11(x) {
+            var item = itemCompraAtacC11(x.ingrediente);
+            var qtdTxt = item ? String(item.qtd || '').trim() : '';
+            if (!qtdTxt) return null;
+            var m = qtdTxt.match(/^(\d+(?:[.,]\d+)?)\s*([a-zA-ZÀ-ÿ]*)$/);
+            if (!m) return null;
+            var n = parseFloat(m[1].replace(',', '.'));
+            if (!isFinite(n) || n <= 0) return null;
+            var unidade = m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            var preco = precoUnitarioAtacC11(x.preco);
+            if (!preco) return null;
+            if (preco.porKg) {
+                if (unidade === '' || unidade === 'kg' || unidade === 'kgs' || unidade === 'quilo' || unidade === 'quilos') return n * preco.valor;
+                return null;
+            }
+            var unidadesOk = ['', 'un', 'und', 'unidade', 'unidades', 'pct', 'pacote', 'pacotes', 'saco', 'sacos', 'lata', 'latas', 'garrafa', 'garrafas', 'peca', 'pecas', 'bandeja', 'bandejas', 'bisnaga', 'bisnagas', 'pote', 'potes', 'cartela', 'cartelas'];
+            if (unidadesOk.indexOf(unidade) > -1) return n * preco.valor;
+            return null;
+        }
+        function fmtReaisAtacC11(v) {
+            return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+        function temMarcadoAtacC11(r) {
+            return (r && r.maisBaratos || []).some(function (x) {
+                var item = itemCompraAtacC11(x.ingrediente);
+                return !!(item && item.marcado);
+            });
+        }
+        function paradasRotaAtacadoesC11(r, somenteMarcados) {
+            var porLoja = {}, lista = [];
+            (r && r.maisBaratos || []).forEach(function (x) {
+                var item = itemCompraAtacC11(x.ingrediente);
+                if (somenteMarcados && !(item && item.marcado)) return;
+                var mapas = mapasAtacadoesC11(x.loja);
+                // Mesmo preço no Costa Luziânia/Valparaíso: uma parada só, a de Valparaíso (no caminho).
+                var m = mapas.length > 1 ? mapas[mapas.length - 1] : mapas[0];
+                if (!m) return;
+                if (!porLoja[m.rotulo]) {
+                    var busca = m.rotulo;
+                    try { busca = decodeURIComponent(String(m.url).split('query=')[1] || m.rotulo); } catch (e) {}
+                    porLoja[m.rotulo] = { rotulo: m.rotulo, url: m.url, busca: busca, ordem: ordemTrajetoAtacC11(m.rotulo), itens: [], compras: [] };
+                    lista.push(porLoja[m.rotulo]);
+                }
+                porLoja[m.rotulo].itens.push(x.ingrediente);
+                porLoja[m.rotulo].compras.push({ ingrediente: x.ingrediente, preco: x.preco, qtd: item ? String(item.qtd || '').trim() : '', subtotal: subtotalCompraAtacC11(x) });
+            });
+            lista.sort(function (a, b) { return a.ordem - b.ordem; });
+            return lista;
+        }
+        function urlRotaAtacadoesC11(paradas) {
+            var destino = destinoAtacMario();
+            var url = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(destino);
+            if (paradas.length) url += '&waypoints=' + encodeURIComponent(paradas.map(function (p) { return p.busca; }).join('|'));
+            return url;
+        }
+        function htmlRotaAtacadoesC11(r) {
+            var somenteMarcados = temMarcadoAtacC11(r);
+            var paradas = paradasRotaAtacadoesC11(r, somenteMarcados);
+            if (!paradas.length) return '';
+            var lista = paradas.map(function (p, i) {
+                return '<a href="' + p.url + '" target="_blank" rel="noopener" style="display:flex;gap:10px;align-items:center;padding:10px;min-height:52px;border-bottom:1px solid var(--line);color:var(--cream);text-decoration:none;">' +
+                    '<span style="font-size:20px;font-weight:800;color:#22c55e;">' + (i + 1) + '.</span>' +
+                    '<span style="flex:1;font-size:15px;"><strong>' + escAtacC11(p.rotulo) + '</strong><br><span style="color:var(--ash);font-size:13px;">🛒 ' + escAtacC11(p.itens.join(', ')) + '</span></span>' +
+                    '<span style="color:#38bdf8;font-weight:800;font-size:13px;white-space:nowrap;">🗺️ Mapa</span></a>';
+            }).join('');
+            return '<a href="' + urlRotaAtacadoesC11(paradas) + '" target="_blank" rel="noopener" style="display:block;text-align:center;padding:16px;margin:12px 0 6px;border-radius:14px;background:#16a34a;color:#fff;font-size:19px;font-weight:800;text-decoration:none;">🧭 Planejar rota — ' + paradas.length + (paradas.length === 1 ? ' parada' : ' paradas') + ' até o restaurante do Mário</a>' +
+                '<p style="color:var(--ash);font-size:13px;margin:4px 0 6px;">' + (somenteMarcados ? 'Rota só com as paradas do que você marcou para comprar hoje, ' : 'Abre o mapa já com todas as paradas marcadas, ') + 'na ordem do caminho, saindo de onde você está e terminando no restaurante do Mário:</p>' + lista;
+        }
+        // RESUMO DA COMPRA DE HOJE (só os marcados), por parada na ordem do trajeto.
+        function textoCompraHojeAtacC11(r) {
+            var paradas = paradasRotaAtacadoesC11(r, true);
+            if (!paradas.length && !marcadosSemPrecoC11(r).length) return '';
+            var linhas = ['🛒 *Compra de hoje — ' + (r.data || '') + '*'];
+            var totalGeral = 0, temTotal = false;
+            paradas.forEach(function (p, i) {
+                linhas.push('', '*' + (i + 1) + '. ' + p.rotulo + '*');
+                var totalParada = 0, temParada = false;
+                p.compras.forEach(function (c) {
+                    var linha = '• ' + c.ingrediente + (c.qtd ? ' — ' + c.qtd : '') + ' (' + c.preco + ')';
+                    if (c.subtotal != null) { linha += ' = ' + fmtReaisAtacC11(c.subtotal); totalParada += c.subtotal; temParada = true; }
+                    linhas.push(linha);
+                });
+                if (temParada) { linhas.push('💰 Total estimado aqui: ' + fmtReaisAtacC11(totalParada)); totalGeral += totalParada; temTotal = true; }
+            });
+            var semPreco = marcadosSemPrecoC11(r);
+            if (semPreco.length) {
+                linhas.push('', '*Sem preço no encarte (conferir na loja):*');
+                semPreco.forEach(function (c) { linhas.push('• ' + c.nome + (c.qtd ? ' — ' + c.qtd : '')); });
+            }
+            if (temTotal) linhas.push('', '💰 *Total estimado da compra: ' + fmtReaisAtacC11(totalGeral) + '*');
+            return linhas.join('\n');
+        }
+        function htmlCompraHojeAtacC11(r) {
+            var paradas = paradasRotaAtacadoesC11(r, true);
+            var cabecalho = '<div style="font-size:16px;font-weight:800;margin:14px 0 4px;">🛒 Resumo da compra de hoje</div>';
+            if (!paradas.length && !marcadosSemPrecoC11(r).length) {
+                return cabecalho + '<p style="color:var(--ash);font-size:14px;margin:4px 0 8px;">Marque ☑️ nos ingredientes abaixo o que você vai comprar hoje (quantidade é opcional, ex.: 10 kg, 5 fardos) que o resumo aparece aqui, por parada, e a rota passa a usar só esses mercados. As marcações ficam salvas e aparecem nos seus outros celulares.</p>';
+            }
+            var totalGeral = 0, temTotal = false, semTotal = false;
+            var html = paradas.map(function (p, i) {
+                var totalParada = 0, temParada = false;
+                var itens = p.compras.map(function (c) {
+                    if (c.subtotal != null) { totalParada += c.subtotal; temParada = true; } else semTotal = true;
+                    return '<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px;">' +
+                        '<span style="flex:1;">☑️ <strong>' + escAtacC11(c.ingrediente) + '</strong>' + (c.qtd ? ' — ' + escAtacC11(c.qtd) : '') + '<br><span style="color:var(--ash);font-size:13px;">' + escAtacC11(c.preco) + '</span></span>' +
+                        (c.subtotal != null ? '<span style="font-weight:800;color:#22c55e;white-space:nowrap;">' + fmtReaisAtacC11(c.subtotal) + '</span>' : '') + '</div>';
+                }).join('');
+                if (temParada) { totalGeral += totalParada; temTotal = true; }
+                return '<div style="margin:10px 0 4px;font-size:15px;"><a href="' + p.url + '" target="_blank" rel="noopener" style="color:var(--cream);text-decoration:none;"><strong>' + (i + 1) + '. 🏪 ' + escAtacC11(p.rotulo) + '</strong> <span style="color:#38bdf8;font-weight:800;font-size:13px;">🗺️ Mapa</span></a></div>' + itens +
+                    (temParada ? '<div style="text-align:right;font-size:15px;font-weight:800;padding:6px 10px;">Total estimado aqui: <span style="color:#22c55e;">' + fmtReaisAtacC11(totalParada) + '</span></div>' : '');
+            }).join('');
+            var semPreco = marcadosSemPrecoC11(r);
+            var htmlSemPreco = semPreco.length ? '<div style="margin:10px 0 4px;font-size:15px;"><strong>❓ Sem preço no encarte — conferir na loja</strong></div>' +
+                semPreco.map(function (c) { return '<div style="padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px;">☑️ <strong>' + escAtacC11(c.nome) + '</strong>' + (c.qtd ? ' — ' + escAtacC11(c.qtd) : '') + '</div>'; }).join('') : '';
+            var texto = textoCompraHojeAtacC11(r);
+            return cabecalho + html + htmlSemPreco +
+                (temTotal ? '<div style="text-align:right;font-size:17px;font-weight:800;padding:8px 10px;">💰 Total estimado da compra: <span style="color:#22c55e;">' + fmtReaisAtacC11(totalGeral) + '</span></div>' : '') +
+                (semTotal ? '<p style="color:var(--ash);font-size:13px;margin:4px 0;">Item sem quantidade (ou quantidade que não dá para multiplicar pelo preço, ex.: fardo) não entra no total estimado.</p>' : '') +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">' +
+                '<a href="https://wa.me/?text=' + encodeURIComponent(texto) + '" target="_blank" rel="noopener" style="flex:1;min-width:150px;text-align:center;padding:14px;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:800;text-decoration:none;">📲 Enviar no WhatsApp</a>' +
+                '<button type="button" onclick="copiarCompraHojeAtacC11(this)" style="flex:1;min-width:150px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:16px;font-weight:800;cursor:pointer;">📋 Copiar lista</button></div>';
+        }
+        function copiarCompraHojeAtacC11(botao) {
+            if (!atacResumoAtual) return;
+            var texto = textoCompraHojeAtacC11(atacResumoAtual.r);
+            function ok() { if (botao) { var antes = botao.textContent; botao.textContent = '✅ Copiado!'; setTimeout(function () { botao.textContent = antes; }, 2000); } }
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(texto).then(ok).catch(function () {}); return; }
+            } catch (e) {}
+            try {
+                var ta = document.createElement('textarea');
+                ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                document.execCommand('copy'); document.body.removeChild(ta); ok();
+            } catch (e) {}
+        }
+        function atualizarCompraHojeAtacC11() {
+            var box = document.getElementById('atacCompraHojeC11');
+            if (box && atacResumoAtual) box.innerHTML = htmlCompraHojeAtacC11(atacResumoAtual.r);
+        }
+        function atualizarRotaECompraAtacC11() {
+            var rota = document.getElementById('atacRotaC11');
+            if (rota && atacResumoAtual) rota.innerHTML = htmlRotaAtacadoesC11(atacResumoAtual.r);
+            atualizarCompraHojeAtacC11();
+        }
+
+        // INGREDIENTES DO CAMISA11 DO MÁRIO (espetinhos, jantinha, caipirinha/sucos,
+        // bebidas, descartaveis/carvao). Preco so vem do resumo compartilhado
+        // atacadoes/resumo quando o encarte traz o item (termos); sem
+        // correspondencia honesta, mostra "sem preco" — nunca inventa.
+        var INGREDIENTES_C11 = [
+            { grupo: '🔥 Espetinhos', itens: [
+                { nome: 'Carne bovina (cupim, alcatra, kafta, carne de sol)', termos: ['cupim','alcatra','carne bovina','acem','patinho','contra file','carne de sol'] },
+                { nome: 'Filé mignon', termos: ['file mignon'] },
+                { nome: 'Frango (peito, coxinha/meio da asa, coração)', termos: ['file de peito','frango','coracao de frango'] },
+                { nome: 'Suíno (lombo, costelinha, filé suíno)', termos: ['lombo suino','costelinha suina','file suino','pernil'] },
+                { nome: 'Linguiça suína (tradicional e apimentada)', termos: ['linguica'] },
+                { nome: 'Bacon (medalhão)', termos: ['bacon'] },
+                { nome: 'Queijo coalho / provolone', termos: ['queijo coalho','provolone'] },
+                { nome: 'Pão de alho', termos: ['pao de alho'] },
+                { nome: 'Costela (angus / carneiro)', termos: ['costela angus','costela de carneiro','costela bovina'] }
+            ]},
+            { grupo: '🍽️ Jantinha', itens: [
+                { nome: 'Arroz', termos: ['arroz'] },
+                { nome: 'Feijão', termos: ['feijao'] },
+                { nome: 'Mandioca', termos: ['mandioca','aipim'] },
+                { nome: 'Vinagrete (tomate e cebola)', termos: ['tomate','cebola'] },
+                { nome: 'Farinha de mandioca (farofa)', termos: ['farinha de mandioca','farofa'] },
+                { nome: 'Óleo', termos: ['oleo'] }
+            ]},
+            { grupo: '🍹 Caipirinha e sucos', itens: [
+                { nome: 'Limão', termos: ['limao'] },
+                { nome: 'Açúcar', termos: ['acucar'] },
+                { nome: 'Cachaça / pinga', termos: ['cachaca','pinga'] },
+                { nome: 'Vodka (caipirosca)', termos: ['vodka','vodca'] },
+                { nome: 'Frutas / polpa para suco', termos: ['polpa de fruta','banana','maracuja','manga','abacaxi'] },
+                { nome: 'Gelo', termos: ['gelo'] }
+            ]},
+            { grupo: '🥤 Bebidas', itens: [
+                { nome: 'Água sem gás', termos: ['agua sem gas','agua mineral'] },
+                { nome: 'Água com gás / tônica / H2O', termos: ['agua com gas','agua tonica','h2o'] },
+                { nome: 'Coca-Cola lata', termos: ['coca lata','coca-cola lata'] },
+                { nome: 'Guaraná lata', termos: ['guarana lata'] },
+                { nome: 'Refrigerante 2L / 1,5L / 600ml / KS', termos: ['refrigerante 2l','refrigerante 1,5l','refrigerante 600','coca 2l'] },
+                { nome: 'Cerveja (lata, long neck, 600ml)', termos: ['cerveja'] },
+                { nome: 'Suco de caixinha / Dell Valle', termos: ['suco de caixinha','dell valle','suco lata'] }
+            ]},
+            { grupo: '🧺 Descartáveis e carvão', itens: [
+                { nome: 'Carvão', termos: ['carvao'] },
+                { nome: 'Espeto de madeira', termos: ['espeto de madeira','espeto bambu'] },
+                { nome: 'Embalagem / marmita', termos: ['marmita','embalagem'] },
+                { nome: 'Copo e guardanapo descartável', termos: ['copo descartavel','guardanapo'] }
+            ]}
+        ];
+        function normAtacC11(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+        function adaptarResumoC11(r){
+            var fonte=(r&&r.maisBaratos)||[], todos=[], maisBaratos=[];
+            INGREDIENTES_C11.forEach(function(g){
+                g.itens.forEach(function(it){
+                    var achado=null;
+                    for(var t=0;t<it.termos.length&&!achado;t++){
+                        for(var i=0;i<fonte.length;i++){
+                            if(normAtacC11(fonte[i].ingrediente).indexOf(it.termos[t])>-1){achado=fonte[i];break;}
+                        }
+                    }
+                    var e={grupo:g.grupo,nome:it.nome,preco:achado?achado.preco:'',loja:achado?achado.loja:'',ingredienteResumo:achado?achado.ingrediente:''};
+                    todos.push(e);
+                    if(achado) maisBaratos.push({ingrediente:it.nome,preco:achado.preco,loja:achado.loja});
+                });
+            });
+            var porLoja={}, porMercado=[];
+            maisBaratos.forEach(function(x){
+                if(!porLoja[x.loja]){porLoja[x.loja]={loja:x.loja,itens:[]};porMercado.push(porLoja[x.loja]);}
+                porLoja[x.loja].itens.push(x.ingrediente);
+            });
+            porMercado.forEach(function(p){p.itens=p.itens.join(', ');});
+            return {data:(r&&r.data)||'',maisBaratos:maisBaratos,porMercado:porMercado,todos:todos,
+                naoConsta:todos.filter(function(e){return !e.preco;}).map(function(e){return e.nome;}).join('; ')};
+        }
+        function marcadosSemPrecoC11(r){
+            return ((r&&r.todos)||[]).filter(function(e){
+                if(e.preco) return false;
+                var item=itemCompraAtacC11(e.nome);
+                return !!(item&&item.marcado);
+            }).map(function(e){
+                var item=itemCompraAtacC11(e.nome);
+                return {nome:e.nome,qtd:item?String(item.qtd||'').trim():''};
+            });
+        }
+        function renderResumoAtacadoesC11(rBruto, fonte) {
+            var box = document.getElementById('atacadoesResumoC11'); if (!box || !rBruto) return;
+            var r = adaptarResumoC11(rBruto);
+            atacResumoAtual = { r: r, fonte: fonte };
+            var grupos = '', grupoAtual = '';
+            r.todos.forEach(function (x) {
+                if (x.grupo !== grupoAtual) {
+                    grupoAtual = x.grupo;
+                    grupos += '<div style="font-size:16px;font-weight:800;margin:16px 0 4px;">' + escAtacC11(grupoAtual) + '</div>';
+                }
+                var item = itemCompraAtacC11(x.nome);
+                var marcado = !!(item && item.marcado);
+                var nomeJs = escAtacC11(JSON.stringify(x.nome));
+                var meio;
+                if (x.preco) {
+                    var mapas = mapasAtacadoesC11(x.loja), m0 = mapas[0];
+                    var extra = mapas.slice(1).map(function (m) {
+                        return '<a href="' + m.url + '" target="_blank" rel="noopener" style="display:flex;align-items:center;padding:12px 10px;color:#38bdf8;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">🗺️ ' + escAtacC11(m.rotulo) + '</a>';
+                    }).join('');
+                    meio = '<a href="' + m0.url + '" target="_blank" rel="noopener" style="flex:1;display:flex;gap:8px;align-items:center;padding:12px 6px;min-height:56px;color:var(--cream);text-decoration:none;">' +
+                        '<span style="flex:1;font-size:15px;"><strong>' + escAtacC11(x.nome) + '</strong><br><span style="color:var(--ash);font-size:13px;">📍 ' + escAtacC11(x.loja) + ' · ' + escAtacC11(x.ingredienteResumo) + '</span><br><span style="color:#38bdf8;font-weight:800;font-size:13px;">🗺️ Ver no mapa' + (mapas.length > 1 ? ' — ' + escAtacC11(m0.rotulo) : '') + '</span></span>' +
+                        '<span style="font-size:16px;font-weight:800;color:#22c55e;white-space:nowrap;">' + escAtacC11(x.preco) + '</span></a>' + extra;
+                } else {
+                    meio = '<span style="flex:1;padding:12px 6px;min-height:56px;font-size:15px;"><strong>' + escAtacC11(x.nome) + '</strong><br><span style="color:var(--ash);font-size:13px;">sem preço no encarte de hoje — confira no panfleto abaixo</span></span>';
+                }
+                grupos += '<div style="display:flex;align-items:stretch;border-bottom:1px solid var(--line);' + (marcado ? 'background:rgba(34,197,94,0.10);' : '') + '">' +
+                    '<label style="display:flex;align-items:center;justify-content:center;padding:10px 6px 10px 10px;cursor:pointer;" title="Vou comprar hoje">' +
+                    '<input type="checkbox" ' + (marcado ? 'checked ' : '') + 'onchange="alternarCompraAtacC11(' + nomeJs + ', this.checked); this.closest(\'div\').style.background = this.checked ? \'rgba(34,197,94,0.10)\' : \'\';" style="width:30px;height:30px;cursor:pointer;accent-color:#16a34a;"></label>' +
+                    meio +
+                    '<span style="display:flex;align-items:center;padding:8px 8px 8px 0;">' +
+                    '<input type="text" placeholder="qtd" value="' + escAtacC11(item ? item.qtd || '' : '') + '" onchange="qtdCompraAtacC11(' + nomeJs + ', this.value)" oninput="qtdCompraAtacC11(' + nomeJs + ', this.value)" style="width:76px;padding:10px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:15px;text-align:center;"></span></div>';
+            });
+            var pm = (r.porMercado || []).map(function (x) {
+                var mapas = mapasAtacadoesC11(x.loja), m0 = mapas[0];
+                return '<div style="display:flex;align-items:stretch;border-bottom:1px solid var(--line);">' +
+                    '<a href="' + m0.url + '" target="_blank" rel="noopener" style="flex:1;display:block;padding:12px 10px;min-height:56px;color:var(--cream);text-decoration:none;font-size:15px;"><strong>🏪 ' + escAtacC11(x.loja) + '</strong><br><span style="color:var(--ash);font-size:14px;">' + escAtacC11(x.itens) + '</span><br><span style="color:#38bdf8;font-weight:800;font-size:13px;">🗺️ Ver no mapa</span></a></div>';
+            }).join('');
+            box.innerHTML =
+                '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                '<span style="flex:1;font-size:18px;font-weight:800;">🔥 Ingredientes do CAMISA11 do Mário — resumo do dia</span>' +
+                '<button type="button" class="btn-primary" style="width:auto;padding:10px 16px;font-size:15px;" onclick="carregarResumoAtacadoesC11()">🔄 Atualizar</button></div>' +
+                '<p style="color:var(--ash);font-size:13px;margin:6px 0 10px;">Preços de <strong>' + escAtacC11(r.data || '') + '</strong>' + (fonte ? ' (' + fonte + ')' : '') + ', dos encartes oficiais (resumo compartilhado dos encartes). Item <strong>sem preço</strong> não saiu no encarte de hoje — confira no panfleto. Marque ☑️ o que vai comprar hoje e toque num ingrediente com preço para abrir o mapa do mercado mais barato.</p>' +
+                '<div id="atacRotaC11">' + htmlRotaAtacadoesC11(r) + '</div>' +
+                '<div id="atacCompraHojeC11">' + htmlCompraHojeAtacC11(r) + '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px;">' +
+                '<span style="flex:1;font-size:16px;font-weight:800;">🏆 Mais barato de cada ingrediente</span>' +
+                '<button type="button" onclick="marcarTudoCompraAtacC11(true)" style="padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:14px;font-weight:800;cursor:pointer;">☑️ Marcar tudo</button>' +
+                '<button type="button" onclick="marcarTudoCompraAtacC11(false)" style="padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:14px;font-weight:800;cursor:pointer;">🧹 Limpar marcações</button></div>' + grupos +
+                '<div style="font-size:16px;font-weight:800;margin:14px 0 4px;">🏪 Por mercado — onde parar</div>' + (pm || '<p style="color:var(--ash);font-size:14px;">Nenhum ingrediente com preço no encarte de hoje.</p>');
+        }
+        function carregarResumoAtacadoesC11() {
+            renderResumoAtacadoesC11(ATACADOES_RESUMO_EMBUTIDO, 'resumo guardado');
+            sincronizarComprasHojeAtacC11();
+            try {
+                fetch('https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/atacadoes/resumo.json?cb=' + Date.now())
+                    .then(function (resp) { return resp.ok ? resp.json() : null; })
+                    .then(function (r) { if (r && r.maisBaratos) renderResumoAtacadoesC11(r, 'atualizado do dia'); })
+                    .catch(function () {});
+            } catch (e) {}
+        }
+        function renderAtacadoesC11() {
+            try { var _d=document.getElementById('atacDestinoMario'); if(_d && !_d.value) _d.value=destinoAtacMario(); } catch(e){}
+            try { carregarResumoAtacadoesC11(); } catch (e) {}
+            var box = document.getElementById('atacadoesCardsC11');
+            if (!box) return;
+            box.innerHTML = ATACADOES_C11.map(function (loja, i) {
+                var mapa = mapasAtacadoesC11(loja.nome + ' ' + loja.cidade)[0];
+                return '<div style="display:flex;gap:8px;align-items:stretch;margin:10px 0;">' +
+                    '<button type="button" onclick="abrirPanfletoAtacadaoC11(' + i + ')" style="display:flex;align-items:center;gap:14px;flex:1;text-align:left;padding:18px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);cursor:pointer;">' +
+                    '<span style="font-size:30px;">🏪</span>' +
+                    '<span style="flex:1;"><span style="display:block;font-size:18px;font-weight:800;">' + loja.nome + '</span>' +
+                    '<span style="display:block;font-size:14px;color:var(--ash);margin-top:2px;">📍 ' + loja.cidade + '</span></span>' +
+                    '<span style="font-size:22px;">➡️</span></button>' +
+                    '<a href="' + mapa.url + '" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);text-decoration:none;font-weight:800;">' +
+                    '<span style="font-size:24px;">🗺️</span><span style="font-size:13px;">Mapa</span></a></div>';
+            }).join('');
+        }
+        function abrirPanfletoAtacadaoC11(i) {
+            var loja = ATACADOES_C11[i];
+            if (!loja) return;
+            document.getElementById('atacadoesListaC11').style.display = 'none';
+            document.getElementById('atacadoesViewerC11').style.display = 'block';
+            document.getElementById('atacadoesViewerTituloC11').textContent = '🏪 ' + loja.nome + ' — ' + loja.cidade;
+            document.getElementById('atacadoesViewerDicaC11').textContent = loja.dica || 'Panfleto atualizado direto do site oficial da loja.';
+            document.getElementById('atacadoesAbrirSiteC11').href = loja.url;
+            document.getElementById('atacadoesFrameC11').src = loja.url;
+        }
+        function voltarAtacadoesC11() {
+            document.getElementById('atacadoesFrameC11').src = 'about:blank';
+            document.getElementById('atacadoesViewerC11').style.display = 'none';
+            document.getElementById('atacadoesListaC11').style.display = 'block';
+        }
 </script>
 </body>
 </html>
